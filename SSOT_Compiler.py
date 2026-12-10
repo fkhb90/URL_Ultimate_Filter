@@ -3,16 +3,17 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.02 (2026-11-25)
+當前版本：V47.03 (2026-12-10)
 最新架構更新：
-- [BugFix] 僅放行指定燦坤維護頁網址，保留全域 `/events` 攔截。
+- [Privacy] 依使用者指定封鎖 Datadog 日誌接收主機。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.03 (2026-12-10): Privacy — 精確封鎖指定 Datadog 日誌接收主機。
 - V47.02 (2026-11-25): BugFix — 修正燦坤維護頁的 `/events` 誤封。
 - V47.01 (2026-11-24): Privacy — 年度追蹤規則更新與痞客邦專項回歸。
 - V47.00 (2026-11-20): BugFix — 僅逐字放行指定 OPENPOINT 首頁 API 網址。
 - V46.99 (2026-11-19): Privacy — edith 雙主機 `/api/usergrowth/behavior/report` 204 DROP；未帶登入的 POST 回 `code:-100 登录已过期`，屬需登入的行為上報。
-- V46.98 (2026-11-19): Privacy — 403 封鎖小紅書廣告圖片 shard 整族（`ads-i1`..`ads-i4` 實測存在；`sns-img-*` 有機圖片 CDN 不受影響）。
+
 
 
 
@@ -47,12 +48,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.02"
-RELEASE_DATE = "2026-11-25"
+VERSION = "47.03"
+RELEASE_DATE = "2026-12-10"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] 僅逐字放行指定燦坤維護頁網址，不調整全域 `/events` 規則。
-- [Test] 驗證查詢參數、相鄰路徑、子網域及其他網域不會繼承放行。
+- [Privacy] 依使用者指定，以 403 精確封鎖 `http-intake.logs.us5.datadoghq.com`。
+- [Test] 驗證路徑、參數及主機邊界，不連帶封鎖子網域。
 """
 
 
@@ -300,6 +301,7 @@ RULES_DB = {
         ]
     },
     "BLOCK_DOMAINS": [
+        'http-intake.logs.us5.datadoghq.com',
         'collector-pxljub4etb.perimeterx.net',
         'anymind360.com', 'vt.quark.cn', 'iqr.chinatimes.com', 'ecount.ctee.com.tw', 'sdk.gamania.dev',
         'udc.yahoo.com', 'csc.yahoo.com', 'beap.gemini.yahoo.com', 'opus.analytics.yahoo.com', 'noa.yahoo.com',
@@ -4347,6 +4349,23 @@ def generate_full_coverage_cases() -> List[TestCase]:
                 "https://rnote.com/api/usergrowth/behavior/report"):
         cases.append(TestCase("Regression: Xiaohongshu Usergrowth Boundary Allow", url, RES_ALLOW,
                               "V46.99 DROP_RE 錨定 /api/usergrowth/behavior/report；鄰近路徑、後綴相似 host 與 apex 不命中"))
+    # --- V47.03 Datadog logs exact-host user policy ---
+    for url in ("https://http-intake.logs.us5.datadoghq.com/",
+                "http://http-intake.logs.us5.datadoghq.com/",
+                "https://http-intake.logs.us5.datadoghq.com/static.js",
+                "https://http-intake.logs.us5.datadoghq.com/api?event=1",
+                "https://HTTP-INTAKE.LOGS.US5.DATADOGHQ.COM:443/",
+                "https://http-intake.logs.us5.datadoghq.com:8443/"):
+        cases.append(TestCase("Privacy: Datadog Logs Exact Host Block", url, RES_BLOCK_403,
+                              "V47.03 依使用者指定精確封鎖主機"))
+    for host in ("logs.us5.datadoghq.com", "app.datadoghq.com",
+                 "child.http-intake.logs.us5.datadoghq.com",
+                 "xhttp-intake.logs.us5.datadoghq.com",
+                 "http-intake.logs.us5.datadoghq.com.example.com"):
+        cases.append(TestCase("Regression: Datadog Logs Host Boundary", f"https://{host}/", RES_ALLOW,
+                              "V47.03 不擴及相鄰主機、子網域或相似網域"))
+    cases.append(TestCase("Regression: Datadog Apex Existing Block", "https://datadoghq.com/", RES_BLOCK_403,
+                          "V47.03 保留既有母網域封鎖"))
     return cases
 
 def evaluate_result(actual: Any, expected_type: str, expected_url: Optional[str] = None) -> Tuple[bool, str, str]:
