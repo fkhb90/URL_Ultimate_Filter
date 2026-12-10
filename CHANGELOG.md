@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.03 - 2026-12-10
+- [Privacy] 依使用者指定，以 403 精確封鎖 `http-intake.logs.us5.datadoghq.com`。
+- [Test] 驗證路徑、參數及主機邊界，不連帶封鎖子網域。
+
 ## V47.02 - 2026-11-25
 - [BugFix] 僅逐字放行指定燦坤維護頁網址，不調整全域 `/events` 規則。
 - [Test] 驗證查詢參數、相鄰路徑、子網域及其他網域不會繼承放行。
