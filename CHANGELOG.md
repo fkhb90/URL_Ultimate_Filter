@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.04 - 2026-12-20
+- [BugFix] cursor.com `/agents-static/_next/static/immutable/chunks/` 路徑豁免，修正 Next.js hash 檔名尾端 `sp.js` 被 L1 關鍵字誤封鎖。
+- [Test] 補精確 URL、大小寫／連接埠、query 清理、相鄰與前綴路徑、其他主機及 query 注入控制。
+
 ## V47.03 - 2026-12-10
 - [Privacy] 依使用者指定，以 403 精確封鎖 `http-intake.logs.us5.datadoghq.com`。
 - [Test] 驗證路徑、參數及主機邊界，不連帶封鎖子網域。

@@ -1,10 +1,10 @@
 // ==UserScript==
-// @name         URL Ultimate Filter V47.03
+// @name         URL Ultimate Filter V47.04
 // @namespace    http://tampermonkey.net/
-// @version      47.03
-// @date         2026-12-10
-// @description  SSOT 前端防護盾牌 V47.03 (2026-12-10) | 2226 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
-// @rules        2226 total (317 domains · 459 critical · 118 param)
+// @version      47.04
+// @date         2026-12-20
+// @description  SSOT 前端防護盾牌 V47.04 (2026-12-20) | 2227 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
+// @rules        2227 total (317 domains · 459 critical · 118 param)
 // @author       Jerry
 // @match        *://*/*
 // @run-at       document-start
@@ -15,15 +15,15 @@
     'use strict';
 /**
  * @file    URL-Ultimate-Filter-Tampermonkey.js
- * @version 47.03
- * @date    2026-12-10
- * @rules   2226 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
+ * @version 47.04
+ * @date    2026-12-20
+ * @rules   2227 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.03';
-const SCRIPT_BUILD = 'V47.03 (2026-12-10) | 2226 rules | 3803 tests';
+const SCRIPT_VERSION = '47.04';
+const SCRIPT_BUILD = 'V47.04 (2026-12-20) | 2227 rules | 3814 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -1230,6 +1230,9 @@ const RULES = {
       ])],
     ['x.com', new Set([
         'RE:^/i/api/graphql/', '/account/authenticate_web_view', 'RE:^/i/api/1\\.1/strato/.*pushnotifications/clients/permissionsstate$', 'RE:^/i/api/1\\.1/live_video_stream/status/[^/?]+$'
+      ])],
+    ['cursor.com', new Set([
+        'RE:^/agents-static/_next/static/immutable/chunks/'
       ])]
   ]),
     PRIORITY_PATH_EXEMPTIONS: new Map([
