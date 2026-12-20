@@ -3,16 +3,16 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.03 (2026-12-10)
+當前版本：V47.04 (2026-12-20)
 最新架構更新：
-- [Privacy] 依使用者指定封鎖 Datadog 日誌接收主機。
+- [BugFix] cursor.com 的 Next.js immutable chunks 目錄加入路徑豁免，修正 hash 檔名尾端 `sp.js` 誤封鎖。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.04 (2026-12-20): BugFix — cursor.com Next.js immutable chunk hash 尾端 `sp.js` 誤封鎖。
 - V47.03 (2026-12-10): Privacy — 精確封鎖指定 Datadog 日誌接收主機。
 - V47.02 (2026-11-25): BugFix — 修正燦坤維護頁的 `/events` 誤封。
 - V47.01 (2026-11-24): Privacy — 年度追蹤規則更新與痞客邦專項回歸。
 - V47.00 (2026-11-20): BugFix — 僅逐字放行指定 OPENPOINT 首頁 API 網址。
-- V46.99 (2026-11-19): Privacy — edith 雙主機 `/api/usergrowth/behavior/report` 204 DROP；未帶登入的 POST 回 `code:-100 登录已过期`，屬需登入的行為上報。
 
 
 
@@ -48,12 +48,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.03"
-RELEASE_DATE = "2026-12-10"
+VERSION = "47.04"
+RELEASE_DATE = "2026-12-20"
 
 CURRENT_RELEASE_NOTES = """
-- [Privacy] 依使用者指定，以 403 精確封鎖 `http-intake.logs.us5.datadoghq.com`。
-- [Test] 驗證路徑、參數及主機邊界，不連帶封鎖子網域。
+- [BugFix] cursor.com `/agents-static/_next/static/immutable/chunks/` 路徑豁免，修正 Next.js hash 檔名尾端 `sp.js` 被 L1 關鍵字誤封鎖。
+- [Test] 補精確 URL、大小寫／連接埠、query 清理、相鄰與前綴路徑、其他主機及 query 注入控制。
 """
 
 
@@ -782,7 +782,8 @@ RULES_DB = {
         "commandcode.ai": ["/assets/"],
         "www.youtube.com": ["/redirect", "RE:^/s/_/ytmainappweb(?:/|$)"],
         "api.production.hushed.com": ["/v1/maelstrom/events"],
-        "x.com": ["RE:^/i/api/graphql/", "/account/authenticate_web_view", "RE:^/i/api/1\\.1/strato/.*pushnotifications/clients/permissionsstate$", "RE:^/i/api/1\\.1/live_video_stream/status/[^/?]+$"]
+        "x.com": ["RE:^/i/api/graphql/", "/account/authenticate_web_view", "RE:^/i/api/1\\.1/strato/.*pushnotifications/clients/permissionsstate$", "RE:^/i/api/1\\.1/live_video_stream/status/[^/?]+$"],
+        "cursor.com": ["RE:^/agents-static/_next/static/immutable/chunks/"]
     }
 }
 
@@ -4366,6 +4367,39 @@ def generate_full_coverage_cases() -> List[TestCase]:
                               "V47.03 不擴及相鄰主機、子網域或相似網域"))
     cases.append(TestCase("Regression: Datadog Apex Existing Block", "https://datadoghq.com/", RES_BLOCK_403,
                           "V47.03 保留既有母網域封鎖"))
+    # --- V47.04 cursor.com Next.js immutable chunk hash sp.js collision ---
+    cursor_chunk = "https://cursor.com/agents-static/_next/static/immutable/chunks/25a1qb6lt27sp.js"
+    cases.append(TestCase("BugFix: Cursor Immutable Chunk sp.js Pass", cursor_chunk, RES_ALLOW,
+                          "V47.04 cursor.com Next.js immutable chunk hash 尾端 sp.js 被 L1 誤封鎖；host-scoped PATH_EXEMPTIONS 精準放行 chunks 目錄"))
+    cases.append(TestCase("BugFix: Cursor Immutable Chunk Host Case Port Pass",
+                          "https://CURSOR.COM:443/agents-static/_next/static/immutable/chunks/25a1qb6lt27sp.js", RES_ALLOW,
+                          "V47.04 hostname 大小寫與 port 正規化後仍放行"))
+    cases.append(TestCase("BugFix: Cursor Immutable Chunk Path Case Pass",
+                          "https://cursor.com/agents-static/_next/static/immutable/chunks/25A1QB6LT27SP.JS", RES_ALLOW,
+                          "V47.04 路徑與檔名大小寫不影響豁免"))
+    cases.append(TestCase("BugFix: Cursor Immutable Chunk Neutral Query Pass",
+                          cursor_chunk + "?v=1", RES_ALLOW,
+                          "V47.04 RE 比對已移除 query 的路徑；帶非追蹤 query 仍放行"))
+    cases.append(TestCase("BugFix: Cursor Immutable Chunk Tracking Clean",
+                          cursor_chunk + "?utm_source=test", RES_CLEAN_302,
+                          "V47.04 路徑豁免後仍清理追蹤參數",
+                          expected_url=cursor_chunk))
+    for name, path in (
+        ("sibling dir", "/agents-static/_next/static/immutable/chunks-extra/25a1qb6lt27sp.js"),
+        ("prefixed path", "/prefix/agents-static/_next/static/immutable/chunks/25a1qb6lt27sp.js"),
+        ("outside chunks", "/telemetry/25a1qb6lt27sp.js"),
+        ("nested other", "/agents-static/_next/static/immutable/other/25a1qb6lt27sp.js"),
+    ):
+        cases.append(TestCase("Regression: Cursor Immutable Chunk Path Boundary " + name,
+                              "https://cursor.com" + path, RES_BLOCK_403,
+                              "V47.04 錨定 /agents-static/_next/static/immutable/chunks/ 開頭；相鄰或前綴路徑維持 L1 封鎖"))
+    cases.append(TestCase("Regression: Cursor Immutable Chunk Other Host Still Block",
+                          "https://example.com/agents-static/_next/static/immutable/chunks/25a1qb6lt27sp.js", RES_BLOCK_403,
+                          "V47.04 豁免限於 cursor.com 家族；其他網域相同路徑維持 L1 封鎖"))
+    cases.append(TestCase("Regression: Cursor Immutable Chunk Query Does Not Exempt",
+                          "https://cursor.com/telemetry/25a1qb6lt27sp.js?next=/agents-static/_next/static/immutable/chunks/",
+                          RES_BLOCK_403,
+                          "V47.04 query 挾帶豁免字串不構成豁免"))
     return cases
 
 def evaluate_result(actual: Any, expected_type: str, expected_url: Optional[str] = None) -> Tuple[bool, str, str]:
