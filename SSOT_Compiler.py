@@ -3,16 +3,16 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.08 (2026-12-23)
+當前版本：V47.09 (2026-12-23)
 最新架構更新：
-- [BugFix] `assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/` 加入主機限定路徑豁免，修正 hash 檔名尾端 `sp.js` 被 L1 誤封（酷澎 App 個人頁 SSR chunk 403）。
+- [BugFix] 依使用者要求重新封鎖 Coupang cmapi 三個端點（撤回 V47.05／V47.06／V47.07 的放行）：`/featureFlag/batchTracking`（CRITICAL_PATH_MAP 子字串規則恢復）、`/v3/abtest/tracking`（移除 EXACT_URL_EXEMPTIONS）、`/modular/v1/endpoints/555/target-promotion-nudging`（移除 EXACT host PATH_EXEMPTIONS，query `pushNotificationStatus` 恢復命中 L1 `pushnotification`）。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.09 (2026-12-23): BugFix — 重新封鎖 Coupang cmapi batchTracking、abtest/tracking 與 target-promotion-nudging 三個端點。
 - V47.08 (2026-12-23): BugFix — 酷澎個人頁 Next.js chunk `1-ctpzqzobisp.js` 因 `sp.js` 子字串誤封；放行 mycoupang-ssr chunks 目錄。
 - V47.07 (2026-12-23): BugFix — 以主機精確 PATH_EXEMPTIONS 放行 Coupang cmapi 555 target-promotion-nudging 端點，其他路徑與其他網域仍封鎖。
 - V47.06 (2026-12-23): BugFix — 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，不涵蓋 query、子網域與相鄰路徑。
 - V47.05 (2026-12-23): BugFix — 放行 Coupang cmapi featureFlag batchTracking 單一路徑；query、其他 endpoint id 與相鄰路徑維持 403。
-- V47.04 (2026-12-20): BugFix — cursor.com Next.js immutable chunk hash 尾端 `sp.js` 誤封鎖。
 
 
 
@@ -48,12 +48,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.08"
+VERSION = "47.09"
 RELEASE_DATE = "2026-12-23"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] `assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js` 因檔名尾端 `sp.js` 子字串命中 L1 被封 403，酷澎 App 個人頁 SSR chunk 載入失敗；以主機限定 PATH_EXEMPTIONS 放行該 chunks 目錄。
-- [Test] 補精確 URL、主機大小寫／連接埠、路徑大小寫、非追蹤 query 與追蹤參數清理；相鄰目錄、其他主機與 query 挾帶豁免字串維持 403。
+- [BugFix] 依使用者要求重新封鎖 Coupang cmapi 三個端點：`/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking`（恢復 CRITICAL_PATH_MAP 子字串規則，403 Blocked by Map）、`/v3/abtest/tracking`（移除 EXACT_URL_EXEMPTIONS，恢復 L1 `/track` 403）、`/modular/v1/endpoints/555/target-promotion-nudging`（移除 EXACT host PATH_EXEMPTIONS，帶 `pushNotificationStatus` query 恢復 L1 `pushnotification` 403）。
+- [Test] 補三個端點與 query／子網域／其他 endpoint id／相鄰路徑／編碼斜線的 403 回歸；無 query 的 nudging 裸路徑維持 ALLOW 作為控制組。
 """
 
 
@@ -66,7 +66,6 @@ RULES_DB = {
     'EXACT_URL_EXEMPTIONS': [
         'https://redeem.openpoint.com.tw/SETOPAPI/api/service/banner/1.405/FrontendAPP/GetHomePageOptimize',
         'https://events.tk3c.com/events_net/maintain/index.html',
-        'https://cmapi.tw.coupang.com/v3/abtest/tracking',
     ],
     'OAUTH_PATH_REGEX': ['/(login|oauth|oauth2|authorize|signin|session)(/|$)'],
     'PARAMS_GLOBAL_REGEX': ['^utm_\\w+', '^ig_[\\w_]+', '^asa_\\w+', '^tt_[\\w_]+', '^li_[\\w_]+'],
@@ -596,7 +595,7 @@ RULES_DB = {
         'patronus.idata.shopeemobile.com': ['/log-receiver/api/v1/0/tw/event/batch', '/event-receiver/api/v4/tw'],
         'dp.tracking.shopee.tw': ['/v4/event_batch'],
         'live-apm.shopee.tw': ['/apmapi/v1/event'],
-        'cmapi.tw.coupang.com': ['RE:^(?!/modular/v1/endpoints/12900/ff/v1/featureflag/batchtracking$).*/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/', '/category-banner-ads/', '/plp-ads/', '/ad-info'],
+        'cmapi.tw.coupang.com': ['/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/', '/category-banner-ads/', '/plp-ads/', '/ad-info'],
         'disqus.com': ['/api/3.0/users/events', '/j/', '/tracking_pixel/'],
         'yahooapis.jp': ['/v2/acookie/lookup', '/acookie/'],
         'nlog.naver.com': ['DROP:/'],
@@ -762,7 +761,6 @@ RULES_DB = {
         "uber.com": ["/go/_events"],
         "payments.uber.com": ["/api/gettransactions", "/api/walletcyclingconfigget", "/_events", "/events"],
         "cmapi.tw.coupang.com": ["/vendor-items/", "/option-list", "/add-to-cart", "/v3/events/types/pushonoff/"],
-        "EXACT:cmapi.tw.coupang.com": ["RE:^/modular/v1/endpoints/555/target-promotion-nudging$"],
         "assets.coupangcdn.com": ["RE:^/front/mycoupang-ssr/_next/static/chunks/"],
         "coupangcdn.com": ["/image/ccm/banner/", "/image/cmg/oms/banner/"],
         "loyalty.tw.coupang.com": ["/m/loyalty/withdraw-request/popup/benefit"],
@@ -2985,28 +2983,20 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("BugFix: Coupang Banner Image (Legacy)", "https://image2.coupangcdn.com/image/ccm/banner/e5d4619754089a7b25a763ac8700bc01.jpg", RES_ALLOW, "Exempted from HIGH_CONFIDENCE /banner/ block via PATH_EXEMPTIONS"))
     cases.append(TestCase("BugFix: Coupang Banner Image (New OMS)", "https://image11.coupangcdn.com/image/cmg/oms/banner/9133e5bb-7468-4613-90f3-9ee18cafa072_720x1900.png", RES_ALLOW, "Exempted from HIGH_CONFIDENCE /banner/ block via PATH_EXEMPTIONS"))
     cases.append(TestCase("Privacy: Coupang JSError Log", "https://asset2.coupangcdn.com/customjs/jserror/2.5.1/jslog.min.js", RES_BLOCK_403, "Blocked by CRITICAL_PATH_SCRIPT_ROOTS"))
-    cases.append(TestCase("BugFix: Coupang FeatureFlag BatchTracking exact path allow", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_ALLOW, "V47.05 CRITICAL_PATH_MAP 規則以負向 lookahead 排除此單一路徑"))
-    cases.append(TestCase("Regression: Coupang FeatureFlag BatchTracking query stays blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking?a=1", RES_BLOCK_403, "放行只涵蓋無 query 的單一路徑"))
-    cases.append(TestCase("Regression: Coupang FeatureFlag other endpoint id stays blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12901/ff/v1/featureFlag/batchTracking", RES_BLOCK_403, "其他 endpoint id 仍由 CRITICAL_PATH_MAP 封鎖"))
-    cases.append(TestCase("Regression: Coupang FeatureFlag trailing slash stays blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking/", RES_BLOCK_403, "尾斜線變體仍封鎖"))
-    cases.append(TestCase("Regression: Coupang FeatureFlag other batchTracking path stays blocked", "https://cmapi.tw.coupang.com/v1/featureFlag/batchTracking", RES_BLOCK_403, "其他 batchTracking 路徑仍封鎖"))
-    cases.append(TestCase("Scope: Coupang FeatureFlag child host inherits allow", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_ALLOW, "CRITICAL_PATH_MAP 網域鍵以子網域形式繼承"))
-    cases.append(TestCase("Scope: Coupang FeatureFlag encoded slash variant allowed", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag%2FbatchTracking", RES_ALLOW, "pathLower 解碼後與放行路徑相同"))
-    cases.append(TestCase("BugFix: Coupang ABTest Tracking exact URL allow", "https://cmapi.tw.coupang.com/v3/abtest/tracking", RES_ALLOW, "V47.06 EXACT_URL_EXEMPTIONS 逐字放行，繞過 L1 /track 子字串"))
-    cases.append(TestCase("Regression: Coupang ABTest Tracking query stays blocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking?x=1", RES_BLOCK_403, "逐字豁免不涵蓋 query 變體"))
-    cases.append(TestCase("Regression: Coupang ABTest Tracking trailing slash stays blocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking/", RES_BLOCK_403, "尾斜線變體仍封鎖"))
-    cases.append(TestCase("Regression: Coupang ABTest Tracking sibling stays blocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking-extra", RES_BLOCK_403, "相鄰路徑仍封鎖"))
-    cases.append(TestCase("Regression: Coupang ABTest Tracking child host stays blocked", "https://sub.cmapi.tw.coupang.com/v3/abtest/tracking", RES_BLOCK_403, "子網域仍封鎖"))
-    cases.append(TestCase("Regression: Coupang ABTest Tracking host case stays blocked", "https://CMAPI.tw.coupang.com/v3/abtest/tracking", RES_BLOCK_403, "主機大小寫變體仍封鎖"))
-    cases.append(TestCase("Regression: Coupang ABTest Tracking port stays blocked", "https://cmapi.tw.coupang.com:443/v3/abtest/tracking", RES_BLOCK_403, "顯式連接埠仍封鎖"))
-    cases.append(TestCase("Regression: Coupang Home Banner Ads still blocked", "https://cmapi.tw.coupang.com/home-banner-ads/v1", RES_BLOCK_403, "同主機其他 CRITICAL_PATH_MAP 規則不受影響"))
-    cases.append(TestCase("BugFix: Coupang Target Promotion Nudging URL allow", "https://cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?displayedNudges=5427_1212_CE_L180D_SDP_View&viewCountWithinTimePeriod=1&clientState=LOGIN_PROMPT_VISIBLE,EASY_LOGIN_NUDGE_VISIBLE&dailyAppLaunchCountInLogin=14&canSaveAccount=false&hasSavedAccount=true&hasEasyLoginAccount=true&lingoPopupVariant=A&needShowNudgeInWowFreeSession=false&isFirstLaunch=false&pushNotificationStatus=authorized", RES_ALLOW, "V47.07 EXACT host PATH_EXEMPTIONS 放行此端點，query 內 pushNotificationStatus 不再誤中 L1 pushnotification"))
-    cases.append(TestCase("Scope: Coupang Target Promotion Nudging bare path allow", "https://cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging", RES_ALLOW, "路徑豁免以 rawPathOnly 比對，無 query 同樣放行"))
-    cases.append(TestCase("Regression: Coupang Target Promotion Nudging subdomain stays blocked", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "EXACT: 前綴限定主機，子網域仍由 pushnotification 關鍵字封鎖"))
-    cases.append(TestCase("Regression: Coupang Target Promotion Nudging other endpoint id blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/556/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "其他 endpoint id 不繼承放行"))
-    cases.append(TestCase("Regression: Coupang Target Promotion Nudging trailing slash blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging/?pushNotificationStatus=authorized", RES_BLOCK_403, "尾斜線不匹配錨定 regex"))
-    cases.append(TestCase("Regression: Coupang Target Promotion Nudging child path blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging/extra?pushNotificationStatus=authorized", RES_BLOCK_403, "子路徑不匹配錨定 regex"))
-    cases.append(TestCase("Regression: Coupang Target Promotion Nudging other host blocked", "https://example.com/modular/v1/endpoints/555/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "其他網域仍由全域 pushnotification 封鎖"))
+    # --- V47.09 依使用者要求重新封鎖 Coupang cmapi 三個端點（撤回 V47.05/V47.06/V47.07 豁免）---
+    cases.append(TestCase("Privacy: Coupang FeatureFlag Telemetry", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_BLOCK_403, "Blocked by CRITICAL_PATH_MAP precise targeting"))
+    cases.append(TestCase("Privacy: Coupang FeatureFlag BatchTracking query reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking?a=1", RES_BLOCK_403, "V47.09 恢復 CRITICAL_PATH_MAP 子字串規則；無 query 與帶 query 皆封鎖"))
+    cases.append(TestCase("Privacy: Coupang FeatureFlag other endpoint id reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12901/ff/v1/featureFlag/batchTracking", RES_BLOCK_403, "V47.09 其他 endpoint id 仍由 CRITICAL_PATH_MAP 封鎖"))
+    cases.append(TestCase("Privacy: Coupang FeatureFlag child host reblocked", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_BLOCK_403, "V47.09 CRITICAL_PATH_MAP 網域鍵以子網域形式繼承封鎖"))
+    cases.append(TestCase("Privacy: Coupang FeatureFlag encoded slash reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag%2FbatchTracking", RES_BLOCK_403, "V47.09 pathLower 解碼後命中 /featureflag/batchtracking"))
+    cases.append(TestCase("Privacy: Coupang ABTest Tracking reblocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking", RES_BLOCK_403, "V47.09 移除 EXACT_URL_EXEMPTIONS 逐字放行，L1 /track 子字串恢復封鎖"))
+    cases.append(TestCase("Privacy: Coupang ABTest Tracking query reblocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking?x=1", RES_BLOCK_403, "V47.09 query 變體同樣由 L1 /track 封鎖"))
+    cases.append(TestCase("Privacy: Coupang ABTest Tracking sibling reblocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking-extra", RES_BLOCK_403, "V47.09 相鄰路徑仍由 L1 /track 封鎖"))
+    cases.append(TestCase("Privacy: Coupang Target Promotion Nudging reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?displayedNudges=5427_1212_CE_L180D_SDP_View&viewCountWithinTimePeriod=1&clientState=LOGIN_PROMPT_VISIBLE,EASY_LOGIN_NUDGE_VISIBLE&dailyAppLaunchCountInLogin=14&canSaveAccount=false&hasSavedAccount=true&hasEasyLoginAccount=true&lingoPopupVariant=A&needShowNudgeInWowFreeSession=false&isFirstLaunch=false&pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 移除 EXACT host PATH_EXEMPTIONS；query 內 pushNotificationStatus 恢復命中 L1 pushnotification 關鍵字"))
+    cases.append(TestCase("Privacy: Coupang Target Promotion Nudging bare path control", "https://cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging", RES_ALLOW, "V47.09 無 query 時不含 pushnotification 關鍵字，維持原樣放行（非本次封鎖目標）"))
+    cases.append(TestCase("Privacy: Coupang Target Promotion Nudging subdomain reblocked", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 子網域同樣由 pushnotification 關鍵字封鎖"))
+    cases.append(TestCase("Privacy: Coupang Target Promotion Nudging other endpoint id reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/556/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 其他 endpoint id 同樣由 pushnotification 關鍵字封鎖"))
+    cases.append(TestCase("Privacy: Coupang Home Banner Ads unchanged", "https://cmapi.tw.coupang.com/home-banner-ads/v1", RES_BLOCK_403, "V47.09 同主機其他 CRITICAL_PATH_MAP 規則不受影響"))
     cases.append(TestCase("Privacy: Favicon Proxy Exemption", "https://www.google.com/s2/favicons?domain=mcp.hubspot.com&sz=64", RES_ALLOW, "Bypass PATH_BLOCK 'hubspot' keyword via PATH_EXEMPTIONS"))
 
     cases.append(TestCase("Privacy: Shopee Event Telemetry", "https://patronus.idata.shopeemobile.com/event-receiver/api/v4/tw", RES_BLOCK_403, "Blocked by CRITICAL_PATH_MAP (V44.68 Baseline)"))
