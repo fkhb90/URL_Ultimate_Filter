@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.08 - 2026-12-23
+- [BugFix] `assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js` 因檔名尾端 `sp.js` 子字串命中 L1 被封 403，酷澎 App 個人頁 SSR chunk 載入失敗；以主機限定 PATH_EXEMPTIONS 放行該 chunks 目錄。
+- [Test] 補精確 URL、主機大小寫／連接埠、路徑大小寫、非追蹤 query 與追蹤參數清理；相鄰目錄、其他主機與 query 挾帶豁免字串維持 403。
+
 ## V47.07 - 2026-12-23
 - [BugFix] 放行 Coupang cmapi `/modular/v1/endpoints/555/target-promotion-nudging`：query 的 `pushNotificationStatus=authorized` 被 L1 `pushnotification` 關鍵字誤封；以 EXACT host 的 PATH_EXEMPTIONS 只放行此端點路徑。
 - [Test] 補原 URL 與無 query 變體放行；子網域、其他 endpoint id、尾斜線／子路徑、其他網域維持 403。

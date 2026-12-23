@@ -1,10 +1,10 @@
 // ==UserScript==
-// @name         URL Ultimate Filter V47.07
+// @name         URL Ultimate Filter V47.08
 // @namespace    http://tampermonkey.net/
-// @version      47.07
+// @version      47.08
 // @date         2026-12-23
-// @description  SSOT 前端防護盾牌 V47.07 (2026-12-23) | 2229 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
-// @rules        2229 total (317 domains · 459 critical · 118 param)
+// @description  SSOT 前端防護盾牌 V47.08 (2026-12-23) | 2230 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
+// @rules        2230 total (317 domains · 459 critical · 118 param)
 // @author       Jerry
 // @match        *://*/*
 // @run-at       document-start
@@ -15,15 +15,15 @@
     'use strict';
 /**
  * @file    URL-Ultimate-Filter-Tampermonkey.js
- * @version 47.07
+ * @version 47.08
  * @date    2026-12-23
- * @rules   2229 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
+ * @rules   2230 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.07';
-const SCRIPT_BUILD = 'V47.07 (2026-12-23) | 2229 rules | 3833 tests';
+const SCRIPT_VERSION = '47.08';
+const SCRIPT_BUILD = 'V47.08 (2026-12-23) | 2230 rules | 3844 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -1167,6 +1167,9 @@ const RULES = {
       ])],
     ['EXACT:cmapi.tw.coupang.com', new Set([
         'RE:^/modular/v1/endpoints/555/target-promotion-nudging$'
+      ])],
+    ['assets.coupangcdn.com', new Set([
+        'RE:^/front/mycoupang-ssr/_next/static/chunks/'
       ])],
     ['coupangcdn.com', new Set([
         '/image/ccm/banner/', '/image/cmg/oms/banner/'
