@@ -1,14 +1,14 @@
 /**
  * @file    URL-Ultimate-Filter-Surge.js
- * @version 47.05
+ * @version 47.06
  * @date    2026-12-23
- * @rules   2227 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
+ * @rules   2228 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.05';
-const SCRIPT_BUILD = 'V47.05 (2026-12-23) | 2227 rules | 3818 tests';
+const SCRIPT_VERSION = '47.06';
+const SCRIPT_BUILD = 'V47.06 (2026-12-23) | 2228 rules | 3826 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -1087,7 +1087,7 @@ const RULES = {
 
   EXCEPTIONS: {
     EXACT_URLS: new Set([
-    'https://redeem.openpoint.com.tw/SETOPAPI/api/service/banner/1.405/FrontendAPP/GetHomePageOptimize', 'https://events.tk3c.com/events_net/maintain/index.html'
+    'https://redeem.openpoint.com.tw/SETOPAPI/api/service/banner/1.405/FrontendAPP/GetHomePageOptimize', 'https://events.tk3c.com/events_net/maintain/index.html', 'https://cmapi.tw.coupang.com/v3/abtest/tracking'
   ]),
     SUFFIXES: new Set([
     '.css', '.js', '.jpg', '.jpeg', '.gif', '.png',

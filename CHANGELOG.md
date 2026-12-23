@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.06 - 2026-12-23
+- [BugFix] 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，修正被 L1 `/track` 子字串誤封。
+- [Test] 補 query、尾斜線、相鄰路徑、子網域、大小寫與連接埠變體回歸；其餘 Coupang 規則維持 403。
+
 ## V47.05 - 2026-12-23
 - [BugFix] Coupang cmapi `featureFlag/batchTracking` 單一路徑恢復放行；以負向 lookahead 保留其餘 batchTracking 路徑的 403。
 - [Test] 補 query、其他 endpoint id、相鄰與尾斜線路徑、子網域及編碼變體回歸。
