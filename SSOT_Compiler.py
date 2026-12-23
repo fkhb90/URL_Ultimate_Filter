@@ -3,16 +3,16 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.04 (2026-12-20)
+當前版本：V47.05 (2026-12-23)
 最新架構更新：
-- [BugFix] cursor.com 的 Next.js immutable chunks 目錄加入路徑豁免，修正 hash 檔名尾端 `sp.js` 誤封鎖。
+- [BugFix] Coupang cmapi featureFlag batchTracking 單一路徑以負向 lookahead 放行，其餘 batchTracking 路徑維持 403。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.05 (2026-12-23): BugFix — 放行 Coupang cmapi featureFlag batchTracking 單一路徑；query、其他 endpoint id 與相鄰路徑維持 403。
 - V47.04 (2026-12-20): BugFix — cursor.com Next.js immutable chunk hash 尾端 `sp.js` 誤封鎖。
 - V47.03 (2026-12-10): Privacy — 精確封鎖指定 Datadog 日誌接收主機。
 - V47.02 (2026-11-25): BugFix — 修正燦坤維護頁的 `/events` 誤封。
 - V47.01 (2026-11-24): Privacy — 年度追蹤規則更新與痞客邦專項回歸。
-- V47.00 (2026-11-20): BugFix — 僅逐字放行指定 OPENPOINT 首頁 API 網址。
 
 
 
@@ -48,12 +48,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.04"
-RELEASE_DATE = "2026-12-20"
+VERSION = "47.05"
+RELEASE_DATE = "2026-12-23"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] cursor.com `/agents-static/_next/static/immutable/chunks/` 路徑豁免，修正 Next.js hash 檔名尾端 `sp.js` 被 L1 關鍵字誤封鎖。
-- [Test] 補精確 URL、大小寫／連接埠、query 清理、相鄰與前綴路徑、其他主機及 query 注入控制。
+- [BugFix] Coupang cmapi `featureFlag/batchTracking` 單一路徑恢復放行；以負向 lookahead 保留其餘 batchTracking 路徑的 403。
+- [Test] 補 query、其他 endpoint id、相鄰與尾斜線路徑、子網域及編碼變體回歸。
 """
 
 
@@ -595,7 +595,7 @@ RULES_DB = {
         'patronus.idata.shopeemobile.com': ['/log-receiver/api/v1/0/tw/event/batch', '/event-receiver/api/v4/tw'],
         'dp.tracking.shopee.tw': ['/v4/event_batch'],
         'live-apm.shopee.tw': ['/apmapi/v1/event'],
-        'cmapi.tw.coupang.com': ['/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/', '/category-banner-ads/', '/plp-ads/', '/ad-info'],
+        'cmapi.tw.coupang.com': ['RE:^(?!/modular/v1/endpoints/12900/ff/v1/featureflag/batchtracking$).*/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/', '/category-banner-ads/', '/plp-ads/', '/ad-info'],
         'disqus.com': ['/api/3.0/users/events', '/j/', '/tracking_pixel/'],
         'yahooapis.jp': ['/v2/acookie/lookup', '/acookie/'],
         'nlog.naver.com': ['DROP:/'],
@@ -2982,7 +2982,13 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("BugFix: Coupang Banner Image (Legacy)", "https://image2.coupangcdn.com/image/ccm/banner/e5d4619754089a7b25a763ac8700bc01.jpg", RES_ALLOW, "Exempted from HIGH_CONFIDENCE /banner/ block via PATH_EXEMPTIONS"))
     cases.append(TestCase("BugFix: Coupang Banner Image (New OMS)", "https://image11.coupangcdn.com/image/cmg/oms/banner/9133e5bb-7468-4613-90f3-9ee18cafa072_720x1900.png", RES_ALLOW, "Exempted from HIGH_CONFIDENCE /banner/ block via PATH_EXEMPTIONS"))
     cases.append(TestCase("Privacy: Coupang JSError Log", "https://asset2.coupangcdn.com/customjs/jserror/2.5.1/jslog.min.js", RES_BLOCK_403, "Blocked by CRITICAL_PATH_SCRIPT_ROOTS"))
-    cases.append(TestCase("Privacy: Coupang FeatureFlag Telemetry", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_BLOCK_403, "Blocked by CRITICAL_PATH_MAP precise targeting"))
+    cases.append(TestCase("BugFix: Coupang FeatureFlag BatchTracking exact path allow", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_ALLOW, "V47.05 CRITICAL_PATH_MAP 規則以負向 lookahead 排除此單一路徑"))
+    cases.append(TestCase("Regression: Coupang FeatureFlag BatchTracking query stays blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking?a=1", RES_BLOCK_403, "放行只涵蓋無 query 的單一路徑"))
+    cases.append(TestCase("Regression: Coupang FeatureFlag other endpoint id stays blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12901/ff/v1/featureFlag/batchTracking", RES_BLOCK_403, "其他 endpoint id 仍由 CRITICAL_PATH_MAP 封鎖"))
+    cases.append(TestCase("Regression: Coupang FeatureFlag trailing slash stays blocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking/", RES_BLOCK_403, "尾斜線變體仍封鎖"))
+    cases.append(TestCase("Regression: Coupang FeatureFlag other batchTracking path stays blocked", "https://cmapi.tw.coupang.com/v1/featureFlag/batchTracking", RES_BLOCK_403, "其他 batchTracking 路徑仍封鎖"))
+    cases.append(TestCase("Scope: Coupang FeatureFlag child host inherits allow", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_ALLOW, "CRITICAL_PATH_MAP 網域鍵以子網域形式繼承"))
+    cases.append(TestCase("Scope: Coupang FeatureFlag encoded slash variant allowed", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag%2FbatchTracking", RES_ALLOW, "pathLower 解碼後與放行路徑相同"))
     cases.append(TestCase("Privacy: Favicon Proxy Exemption", "https://www.google.com/s2/favicons?domain=mcp.hubspot.com&sz=64", RES_ALLOW, "Bypass PATH_BLOCK 'hubspot' keyword via PATH_EXEMPTIONS"))
 
     cases.append(TestCase("Privacy: Shopee Event Telemetry", "https://patronus.idata.shopeemobile.com/event-receiver/api/v4/tw", RES_BLOCK_403, "Blocked by CRITICAL_PATH_MAP (V44.68 Baseline)"))
