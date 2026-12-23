@@ -3,16 +3,16 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.05 (2026-12-23)
+當前版本：V47.06 (2026-12-23)
 最新架構更新：
-- [BugFix] Coupang cmapi featureFlag batchTracking 單一路徑以負向 lookahead 放行，其餘 batchTracking 路徑維持 403。
+- [BugFix] 逐字放行 Coupang cmapi `/v3/abtest/tracking` 單一 URL（原被 L1 `/track` 子字串誤封）。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.06 (2026-12-23): BugFix — 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，不涵蓋 query、子網域與相鄰路徑。
 - V47.05 (2026-12-23): BugFix — 放行 Coupang cmapi featureFlag batchTracking 單一路徑；query、其他 endpoint id 與相鄰路徑維持 403。
 - V47.04 (2026-12-20): BugFix — cursor.com Next.js immutable chunk hash 尾端 `sp.js` 誤封鎖。
 - V47.03 (2026-12-10): Privacy — 精確封鎖指定 Datadog 日誌接收主機。
 - V47.02 (2026-11-25): BugFix — 修正燦坤維護頁的 `/events` 誤封。
-- V47.01 (2026-11-24): Privacy — 年度追蹤規則更新與痞客邦專項回歸。
 
 
 
@@ -48,12 +48,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.05"
+VERSION = "47.06"
 RELEASE_DATE = "2026-12-23"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] Coupang cmapi `featureFlag/batchTracking` 單一路徑恢復放行；以負向 lookahead 保留其餘 batchTracking 路徑的 403。
-- [Test] 補 query、其他 endpoint id、相鄰與尾斜線路徑、子網域及編碼變體回歸。
+- [BugFix] 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，修正被 L1 `/track` 子字串誤封。
+- [Test] 補 query、尾斜線、相鄰路徑、子網域、大小寫與連接埠變體回歸；其餘 Coupang 規則維持 403。
 """
 
 
@@ -66,6 +66,7 @@ RULES_DB = {
     'EXACT_URL_EXEMPTIONS': [
         'https://redeem.openpoint.com.tw/SETOPAPI/api/service/banner/1.405/FrontendAPP/GetHomePageOptimize',
         'https://events.tk3c.com/events_net/maintain/index.html',
+        'https://cmapi.tw.coupang.com/v3/abtest/tracking',
     ],
     'OAUTH_PATH_REGEX': ['/(login|oauth|oauth2|authorize|signin|session)(/|$)'],
     'PARAMS_GLOBAL_REGEX': ['^utm_\\w+', '^ig_[\\w_]+', '^asa_\\w+', '^tt_[\\w_]+', '^li_[\\w_]+'],
@@ -2989,6 +2990,14 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("Regression: Coupang FeatureFlag other batchTracking path stays blocked", "https://cmapi.tw.coupang.com/v1/featureFlag/batchTracking", RES_BLOCK_403, "其他 batchTracking 路徑仍封鎖"))
     cases.append(TestCase("Scope: Coupang FeatureFlag child host inherits allow", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking", RES_ALLOW, "CRITICAL_PATH_MAP 網域鍵以子網域形式繼承"))
     cases.append(TestCase("Scope: Coupang FeatureFlag encoded slash variant allowed", "https://cmapi.tw.coupang.com/modular/v1/endpoints/12900/ff/v1/featureFlag%2FbatchTracking", RES_ALLOW, "pathLower 解碼後與放行路徑相同"))
+    cases.append(TestCase("BugFix: Coupang ABTest Tracking exact URL allow", "https://cmapi.tw.coupang.com/v3/abtest/tracking", RES_ALLOW, "V47.06 EXACT_URL_EXEMPTIONS 逐字放行，繞過 L1 /track 子字串"))
+    cases.append(TestCase("Regression: Coupang ABTest Tracking query stays blocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking?x=1", RES_BLOCK_403, "逐字豁免不涵蓋 query 變體"))
+    cases.append(TestCase("Regression: Coupang ABTest Tracking trailing slash stays blocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking/", RES_BLOCK_403, "尾斜線變體仍封鎖"))
+    cases.append(TestCase("Regression: Coupang ABTest Tracking sibling stays blocked", "https://cmapi.tw.coupang.com/v3/abtest/tracking-extra", RES_BLOCK_403, "相鄰路徑仍封鎖"))
+    cases.append(TestCase("Regression: Coupang ABTest Tracking child host stays blocked", "https://sub.cmapi.tw.coupang.com/v3/abtest/tracking", RES_BLOCK_403, "子網域仍封鎖"))
+    cases.append(TestCase("Regression: Coupang ABTest Tracking host case stays blocked", "https://CMAPI.tw.coupang.com/v3/abtest/tracking", RES_BLOCK_403, "主機大小寫變體仍封鎖"))
+    cases.append(TestCase("Regression: Coupang ABTest Tracking port stays blocked", "https://cmapi.tw.coupang.com:443/v3/abtest/tracking", RES_BLOCK_403, "顯式連接埠仍封鎖"))
+    cases.append(TestCase("Regression: Coupang Home Banner Ads still blocked", "https://cmapi.tw.coupang.com/home-banner-ads/v1", RES_BLOCK_403, "同主機其他 CRITICAL_PATH_MAP 規則不受影響"))
     cases.append(TestCase("Privacy: Favicon Proxy Exemption", "https://www.google.com/s2/favicons?domain=mcp.hubspot.com&sz=64", RES_ALLOW, "Bypass PATH_BLOCK 'hubspot' keyword via PATH_EXEMPTIONS"))
 
     cases.append(TestCase("Privacy: Shopee Event Telemetry", "https://patronus.idata.shopeemobile.com/event-receiver/api/v4/tw", RES_BLOCK_403, "Blocked by CRITICAL_PATH_MAP (V44.68 Baseline)"))
