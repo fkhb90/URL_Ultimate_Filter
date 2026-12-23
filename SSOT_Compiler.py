@@ -3,16 +3,16 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.07 (2026-12-23)
+當前版本：V47.08 (2026-12-23)
 最新架構更新：
-- [BugFix] 放行 Coupang cmapi `/modular/v1/endpoints/555/target-promotion-nudging`（query 內 `pushNotificationStatus=authorized` 誤中 L1 `pushnotification` 關鍵字封鎖）。
+- [BugFix] `assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/` 加入主機限定路徑豁免，修正 hash 檔名尾端 `sp.js` 被 L1 誤封（酷澎 App 個人頁 SSR chunk 403）。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.08 (2026-12-23): BugFix — 酷澎個人頁 Next.js chunk `1-ctpzqzobisp.js` 因 `sp.js` 子字串誤封；放行 mycoupang-ssr chunks 目錄。
 - V47.07 (2026-12-23): BugFix — 以主機精確 PATH_EXEMPTIONS 放行 Coupang cmapi 555 target-promotion-nudging 端點，其他路徑與其他網域仍封鎖。
 - V47.06 (2026-12-23): BugFix — 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，不涵蓋 query、子網域與相鄰路徑。
 - V47.05 (2026-12-23): BugFix — 放行 Coupang cmapi featureFlag batchTracking 單一路徑；query、其他 endpoint id 與相鄰路徑維持 403。
 - V47.04 (2026-12-20): BugFix — cursor.com Next.js immutable chunk hash 尾端 `sp.js` 誤封鎖。
-- V47.03 (2026-12-10): Privacy — 精確封鎖指定 Datadog 日誌接收主機。
 
 
 
@@ -48,12 +48,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.07"
+VERSION = "47.08"
 RELEASE_DATE = "2026-12-23"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] 放行 Coupang cmapi `/modular/v1/endpoints/555/target-promotion-nudging`：query 的 `pushNotificationStatus=authorized` 被 L1 `pushnotification` 關鍵字誤封；以 EXACT host 的 PATH_EXEMPTIONS 只放行此端點路徑。
-- [Test] 補原 URL 與無 query 變體放行；子網域、其他 endpoint id、尾斜線／子路徑、其他網域維持 403。
+- [BugFix] `assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js` 因檔名尾端 `sp.js` 子字串命中 L1 被封 403，酷澎 App 個人頁 SSR chunk 載入失敗；以主機限定 PATH_EXEMPTIONS 放行該 chunks 目錄。
+- [Test] 補精確 URL、主機大小寫／連接埠、路徑大小寫、非追蹤 query 與追蹤參數清理；相鄰目錄、其他主機與 query 挾帶豁免字串維持 403。
 """
 
 
@@ -763,6 +763,7 @@ RULES_DB = {
         "payments.uber.com": ["/api/gettransactions", "/api/walletcyclingconfigget", "/_events", "/events"],
         "cmapi.tw.coupang.com": ["/vendor-items/", "/option-list", "/add-to-cart", "/v3/events/types/pushonoff/"],
         "EXACT:cmapi.tw.coupang.com": ["RE:^/modular/v1/endpoints/555/target-promotion-nudging$"],
+        "assets.coupangcdn.com": ["RE:^/front/mycoupang-ssr/_next/static/chunks/"],
         "coupangcdn.com": ["/image/ccm/banner/", "/image/cmg/oms/banner/"],
         "loyalty.tw.coupang.com": ["/m/loyalty/withdraw-request/popup/benefit"],
         "m.media-amazon.com": ["/images/g/01/amazonexports/events/"],
@@ -4423,6 +4424,36 @@ def generate_full_coverage_cases() -> List[TestCase]:
                           "https://cursor.com/telemetry/25a1qb6lt27sp.js?next=/agents-static/_next/static/immutable/chunks/",
                           RES_BLOCK_403,
                           "V47.04 query 挾帶豁免字串不構成豁免"))
+    # --- V47.08 Coupang mycoupang-ssr Next.js chunk hash sp.js collision ---
+    cg_chunk = "https://assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js"
+    cases.append(TestCase("BugFix: Coupang MyCoupang Chunk sp.js Pass", cg_chunk, RES_ALLOW,
+                          "V47.08 酷澎個人頁 SSR chunk hash 尾端 sp.js 被 L1 誤封；host-scoped PATH_EXEMPTIONS 放行 mycoupang-ssr chunks 目錄"))
+    cases.append(TestCase("BugFix: Coupang MyCoupang Chunk Host Case Port Pass",
+                          "https://ASSETS.COUPANGCDN.COM:443/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js", RES_ALLOW,
+                          "V47.08 hostname 大小寫與 port 正規化後仍放行"))
+    cases.append(TestCase("BugFix: Coupang MyCoupang Chunk Path Case Pass",
+                          "https://assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/1-CTPZQZOBISP.JS", RES_ALLOW,
+                          "V47.08 路徑與檔名大小寫不影響豁免"))
+    cases.append(TestCase("BugFix: Coupang MyCoupang Chunk Neutral Query Pass", cg_chunk + "?v=1", RES_ALLOW,
+                          "V47.08 RE 比對已移除 query 的路徑；帶非追蹤 query 仍放行"))
+    cases.append(TestCase("BugFix: Coupang MyCoupang Chunk Tracking Clean", cg_chunk + "?utm_source=test", RES_CLEAN_302,
+                          "V47.08 路徑豁免後仍清理追蹤參數", expected_url=cg_chunk))
+    for name, path in (
+        ("sibling dir", "/front/mycoupang-ssr/_next/static/chunks-extra/1-ctpzqzobisp.js"),
+        ("prefixed path", "/prefix/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js"),
+        ("outside chunks", "/telemetry/1-ctpzqzobisp.js"),
+        ("nested other", "/front/mycoupang-ssr/_next/static/other/1-ctpzqzobisp.js"),
+    ):
+        cases.append(TestCase("Regression: Coupang MyCoupang Chunk Path Boundary " + name,
+                              "https://assets.coupangcdn.com" + path, RES_BLOCK_403,
+                              "V47.08 錨定 /front/mycoupang-ssr/_next/static/chunks/ 開頭；相鄰或前綴路徑維持 L1 封鎖"))
+    cases.append(TestCase("Regression: Coupang MyCoupang Chunk Other Host Still Block",
+                          "https://example.com/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js", RES_BLOCK_403,
+                          "V47.08 豁免限於 assets.coupangcdn.com 家族；其他網域相同路徑維持 L1 封鎖"))
+    cases.append(TestCase("Regression: Coupang MyCoupang Chunk Query Does Not Exempt",
+                          "https://assets.coupangcdn.com/telemetry/1-ctpzqzobisp.js?next=/front/mycoupang-ssr/_next/static/chunks/",
+                          RES_BLOCK_403,
+                          "V47.08 query 挾帶豁免字串不構成豁免"))
     return cases
 
 def evaluate_result(actual: Any, expected_type: str, expected_url: Optional[str] = None) -> Tuple[bool, str, str]:
