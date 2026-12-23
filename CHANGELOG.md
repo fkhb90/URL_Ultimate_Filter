@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.07 - 2026-12-23
+- [BugFix] 放行 Coupang cmapi `/modular/v1/endpoints/555/target-promotion-nudging`：query 的 `pushNotificationStatus=authorized` 被 L1 `pushnotification` 關鍵字誤封；以 EXACT host 的 PATH_EXEMPTIONS 只放行此端點路徑。
+- [Test] 補原 URL 與無 query 變體放行；子網域、其他 endpoint id、尾斜線／子路徑、其他網域維持 403。
+
 ## V47.06 - 2026-12-23
 - [BugFix] 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，修正被 L1 `/track` 子字串誤封。
 - [Test] 補 query、尾斜線、相鄰路徑、子網域、大小寫與連接埠變體回歸；其餘 Coupang 規則維持 403。

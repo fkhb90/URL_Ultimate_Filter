@@ -1,14 +1,14 @@
 /**
  * @file    URL-Ultimate-Filter-Surge.js
- * @version 47.06
+ * @version 47.07
  * @date    2026-12-23
- * @rules   2228 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
+ * @rules   2229 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.06';
-const SCRIPT_BUILD = 'V47.06 (2026-12-23) | 2228 rules | 3826 tests';
+const SCRIPT_VERSION = '47.07';
+const SCRIPT_BUILD = 'V47.07 (2026-12-23) | 2229 rules | 3833 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -1149,6 +1149,9 @@ const RULES = {
       ])],
     ['cmapi.tw.coupang.com', new Set([
         '/vendor-items/', '/option-list', '/add-to-cart', '/v3/events/types/pushonoff/'
+      ])],
+    ['EXACT:cmapi.tw.coupang.com', new Set([
+        'RE:^/modular/v1/endpoints/555/target-promotion-nudging$'
       ])],
     ['coupangcdn.com', new Set([
         '/image/ccm/banner/', '/image/cmg/oms/banner/'
