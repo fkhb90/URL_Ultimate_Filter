@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.05 - 2026-12-23
+- [BugFix] Coupang cmapi `featureFlag/batchTracking` 單一路徑恢復放行；以負向 lookahead 保留其餘 batchTracking 路徑的 403。
+- [Test] 補 query、其他 endpoint id、相鄰與尾斜線路徑、子網域及編碼變體回歸。
+
 ## V47.04 - 2026-12-20
 - [BugFix] cursor.com `/agents-static/_next/static/immutable/chunks/` 路徑豁免，修正 Next.js hash 檔名尾端 `sp.js` 被 L1 關鍵字誤封鎖。
 - [Test] 補精確 URL、大小寫／連接埠、query 清理、相鄰與前綴路徑、其他主機及 query 注入控制。

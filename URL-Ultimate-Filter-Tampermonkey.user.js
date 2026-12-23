@@ -1,9 +1,9 @@
 // ==UserScript==
-// @name         URL Ultimate Filter V47.04
+// @name         URL Ultimate Filter V47.05
 // @namespace    http://tampermonkey.net/
-// @version      47.04
-// @date         2026-12-20
-// @description  SSOT 前端防護盾牌 V47.04 (2026-12-20) | 2227 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
+// @version      47.05
+// @date         2026-12-23
+// @description  SSOT 前端防護盾牌 V47.05 (2026-12-23) | 2227 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
 // @rules        2227 total (317 domains · 459 critical · 118 param)
 // @author       Jerry
 // @match        *://*/*
@@ -15,15 +15,15 @@
     'use strict';
 /**
  * @file    URL-Ultimate-Filter-Tampermonkey.js
- * @version 47.04
- * @date    2026-12-20
+ * @version 47.05
+ * @date    2026-12-23
  * @rules   2227 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.04';
-const SCRIPT_BUILD = 'V47.04 (2026-12-20) | 2227 rules | 3814 tests';
+const SCRIPT_VERSION = '47.05';
+const SCRIPT_BUILD = 'V47.05 (2026-12-23) | 2227 rules | 3818 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -702,7 +702,7 @@ const RULES = {
         '/apmapi/v1/event'
       ])],
     ['cmapi.tw.coupang.com', new Set([
-        '/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/',
+        'RE:^(?!/modular/v1/endpoints/12900/ff/v1/featureflag/batchtracking$).*/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/',
         '/category-banner-ads/', '/plp-ads/', '/ad-info'
       ])],
     ['disqus.com', new Set([
