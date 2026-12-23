@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.09 - 2026-12-23
+- [BugFix] 依使用者要求重新封鎖 Coupang cmapi 三個端點：`/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking`（恢復 CRITICAL_PATH_MAP 子字串規則，403 Blocked by Map）、`/v3/abtest/tracking`（移除 EXACT_URL_EXEMPTIONS，恢復 L1 `/track` 403）、`/modular/v1/endpoints/555/target-promotion-nudging`（移除 EXACT host PATH_EXEMPTIONS，帶 `pushNotificationStatus` query 恢復 L1 `pushnotification` 403）。
+- [Test] 補三個端點與 query／子網域／其他 endpoint id／相鄰路徑／編碼斜線的 403 回歸；無 query 的 nudging 裸路徑維持 ALLOW 作為控制組。
+
 ## V47.08 - 2026-12-23
 - [BugFix] `assets.coupangcdn.com/front/mycoupang-ssr/_next/static/chunks/1-ctpzqzobisp.js` 因檔名尾端 `sp.js` 子字串命中 L1 被封 403，酷澎 App 個人頁 SSR chunk 載入失敗；以主機限定 PATH_EXEMPTIONS 放行該 chunks 目錄。
 - [Test] 補精確 URL、主機大小寫／連接埠、路徑大小寫、非追蹤 query 與追蹤參數清理；相鄰目錄、其他主機與 query 挾帶豁免字串維持 403。

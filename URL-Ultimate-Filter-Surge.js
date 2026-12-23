@@ -1,14 +1,14 @@
 /**
  * @file    URL-Ultimate-Filter-Surge.js
- * @version 47.08
+ * @version 47.09
  * @date    2026-12-23
- * @rules   2230 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
+ * @rules   2228 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.08';
-const SCRIPT_BUILD = 'V47.08 (2026-12-23) | 2230 rules | 3844 tests';
+const SCRIPT_VERSION = '47.09';
+const SCRIPT_BUILD = 'V47.09 (2026-12-23) | 2228 rules | 3837 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -687,7 +687,7 @@ const RULES = {
         '/apmapi/v1/event'
       ])],
     ['cmapi.tw.coupang.com', new Set([
-        'RE:^(?!/modular/v1/endpoints/12900/ff/v1/featureflag/batchtracking$).*/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/',
+        '/featureflag/batchtracking', '/sdp-atf-ads/', '/sdp-btf-ads/', '/home-banner-ads/',
         '/category-banner-ads/', '/plp-ads/', '/ad-info'
       ])],
     ['disqus.com', new Set([
@@ -1087,7 +1087,7 @@ const RULES = {
 
   EXCEPTIONS: {
     EXACT_URLS: new Set([
-    'https://redeem.openpoint.com.tw/SETOPAPI/api/service/banner/1.405/FrontendAPP/GetHomePageOptimize', 'https://events.tk3c.com/events_net/maintain/index.html', 'https://cmapi.tw.coupang.com/v3/abtest/tracking'
+    'https://redeem.openpoint.com.tw/SETOPAPI/api/service/banner/1.405/FrontendAPP/GetHomePageOptimize', 'https://events.tk3c.com/events_net/maintain/index.html'
   ]),
     SUFFIXES: new Set([
     '.css', '.js', '.jpg', '.jpeg', '.gif', '.png',
@@ -1149,9 +1149,6 @@ const RULES = {
       ])],
     ['cmapi.tw.coupang.com', new Set([
         '/vendor-items/', '/option-list', '/add-to-cart', '/v3/events/types/pushonoff/'
-      ])],
-    ['EXACT:cmapi.tw.coupang.com', new Set([
-        'RE:^/modular/v1/endpoints/555/target-promotion-nudging$'
       ])],
     ['assets.coupangcdn.com', new Set([
         'RE:^/front/mycoupang-ssr/_next/static/chunks/'
