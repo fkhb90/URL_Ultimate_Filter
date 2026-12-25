@@ -3,16 +3,16 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.09 (2026-12-23)
+當前版本：V47.10 (2026-12-25)
 最新架構更新：
-- [BugFix] 依使用者要求重新封鎖 Coupang cmapi 三個端點（撤回 V47.05／V47.06／V47.07 的放行）：`/featureFlag/batchTracking`（CRITICAL_PATH_MAP 子字串規則恢復）、`/v3/abtest/tracking`（移除 EXACT_URL_EXEMPTIONS）、`/modular/v1/endpoints/555/target-promotion-nudging`（移除 EXACT host PATH_EXEMPTIONS，query `pushNotificationStatus` 恢復命中 L1 `pushnotification`）。
+- [Privacy] 依使用者授權新增九組精確主機＋精確路徑 403 封鎖（`EARLY_EXACT_PATH_BLOCK_REGEX` 精確主機查找，不繼承子網域；在 query 判斷閘門前以 pathOnly 比對，query 衝突不再讓九個目標先回 204）：`ai.amap.com /v1/ai_rec/home_qs`、`m5.amap.com` 四個路徑（`/ws/faas/amap-navigation/main-page-aiqs`、`/ws/faas/amap-navigation/main-page-assets`、`/ws/faas/amap-navigation/task-platform/get-tasks`、`/ws/valueadded/weather/v2`）、`center.amap.com /ws/message/notice/list`、`lang.alicdn.com /versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json`、`cgi.connect.qq.com /v5/open/get_sdk_config`、`xpis-xcdn.youku.com /xcdn/xpis/login`；支付寶主機不在封鎖範圍。反斜線 authority、重複斜線、dot-segment 為非標準表示且上游 server 解析未證實，不在承諾內，也不做全域正規化。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.10 (2026-12-25): Privacy — 新增九組精確主機＋精確路徑 403 封鎖，所有 query 均 403、不繼承子網域，排除支付寶。
 - V47.09 (2026-12-23): BugFix — 重新封鎖 Coupang cmapi batchTracking、abtest/tracking 與 target-promotion-nudging 三個端點。
 - V47.08 (2026-12-23): BugFix — 酷澎個人頁 Next.js chunk `1-ctpzqzobisp.js` 因 `sp.js` 子字串誤封；放行 mycoupang-ssr chunks 目錄。
 - V47.07 (2026-12-23): BugFix — 以主機精確 PATH_EXEMPTIONS 放行 Coupang cmapi 555 target-promotion-nudging 端點，其他路徑與其他網域仍封鎖。
 - V47.06 (2026-12-23): BugFix — 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，不涵蓋 query、子網域與相鄰路徑。
-- V47.05 (2026-12-23): BugFix — 放行 Coupang cmapi featureFlag batchTracking 單一路徑；query、其他 endpoint id 與相鄰路徑維持 403。
 
 
 
@@ -48,12 +48,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.09"
-RELEASE_DATE = "2026-12-23"
+VERSION = "47.10"
+RELEASE_DATE = "2026-12-25"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] 依使用者要求重新封鎖 Coupang cmapi 三個端點：`/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking`（恢復 CRITICAL_PATH_MAP 子字串規則，403 Blocked by Map）、`/v3/abtest/tracking`（移除 EXACT_URL_EXEMPTIONS，恢復 L1 `/track` 403）、`/modular/v1/endpoints/555/target-promotion-nudging`（移除 EXACT host PATH_EXEMPTIONS，帶 `pushNotificationStatus` query 恢復 L1 `pushnotification` 403）。
-- [Test] 補三個端點與 query／子網域／其他 endpoint id／相鄰路徑／編碼斜線的 403 回歸；無 query 的 nudging 裸路徑維持 ALLOW 作為控制組。
+- [Privacy] 依使用者授權新增九組精確主機＋精確路徑 403 封鎖：`ai.amap.com /v1/ai_rec/home_qs`、`m5.amap.com /ws/faas/amap-navigation/main-page-aiqs`、`m5.amap.com /ws/faas/amap-navigation/main-page-assets`、`m5.amap.com /ws/faas/amap-navigation/task-platform/get-tasks`、`m5.amap.com /ws/valueadded/weather/v2`、`center.amap.com /ws/message/notice/list`、`lang.alicdn.com /versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json`、`cgi.connect.qq.com /v5/open/get_sdk_config`、`xpis-xcdn.youku.com /xcdn/xpis/login`；使用 `EARLY_EXACT_PATH_BLOCK_REGEX` 精確主機查找，不繼承子網域，在 query 判斷閘門（CRITICAL_PATH_MAP、PRIORITY_DROP、High Confidence、L1 掃描）之前以 pathOnly 比對，query 衝突仍回 403 Blocked by Exact Host Path；支付寶主機不在封鎖範圍。限制：反斜線 authority、重複斜線、dot-segment 為非標準表示且上游 server 解析未證實，不在承諾內，也不做全域正規化或擴大精確路徑匹配。
+- [Test] 每個端點補裸路徑、一般／追蹤 query、query 衝突（`/otel/v1/metrics`、`/otel/v1/traces`、`/banner/`、`/collect`、`/telemetry/`、`/v1/metrics`、`/ws/amc/`）、主機大小寫與埠號、子網域、相似主機、相鄰尾綴、尾斜線、子路徑、前綴路徑、同主機其他功能路徑、其他網域同路徑、query 挾帶目標路徑、單次與雙重編碼斜線（`%2F`、`%252F`）等正負控制組，並加支付寶與其他 LATE 規則順序控制組。
 """
 
 
@@ -79,6 +79,19 @@ RULES_DB = {
     'EXCEPTIONS_SUBSTRINGS': ['cdn-cgi'],
     'EXCEPTIONS_SEGMENTS': ['assets', 'static', 'images', 'img', 'css', 'js'],
     'SIGNATURE_PARAMS': ['signature', 'sig', 'hmac'],
+    'EARLY_EXACT_PATH_BLOCK_REGEX': {
+        'ai.amap.com': ['^/v1/ai_rec/home_qs$'],
+        'm5.amap.com': [
+            '^/ws/faas/amap-navigation/main-page-aiqs$',
+            '^/ws/faas/amap-navigation/main-page-assets$',
+            '^/ws/faas/amap-navigation/task-platform/get-tasks$',
+            '^/ws/valueadded/weather/v2$',
+        ],
+        'center.amap.com': ['^/ws/message/notice/list$'],
+        'lang.alicdn.com': ['^/versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban[.]json$'],
+        'cgi.connect.qq.com': ['^/v5/open/get_sdk_config$'],
+        'xpis-xcdn.youku.com': ['^/xcdn/xpis/login$'],
+    },
     'LATE_EXACT_PATH_BLOCK_REGEX': {
         'cmapi.tw.coupang.com': ['/.*-ads/'],
         'tr.snapchat.com': ['^/p/?$'],
@@ -952,6 +965,7 @@ const RULES = {{
   }},
 
   EXACT_DROP_PATHS: {format_js_set(RULES_DB['EXACT_DROP_PATHS'])},
+  EARLY_EXACT_PATH_BLOCK_REGEX: {format_js_map(RULES_DB['EARLY_EXACT_PATH_BLOCK_REGEX'])},
   LATE_EXACT_PATH_BLOCK_REGEX: {format_js_map(RULES_DB['LATE_EXACT_PATH_BLOCK_REGEX'])},
   PARAMS: {{
     SIGNATURE_NAMES: {format_js_set(RULES_DB['SIGNATURE_PARAMS'])},
@@ -1031,6 +1045,9 @@ const COMBINED_PATH_REGEX = [...RULES.REGEX.PATH_BLOCK, ...RULES.REGEX.HEURISTIC
 const COMBINED_PATH_SCANNER = new RegExp(COMBINED_PATH_REGEX.map(r => r.source).join('|'), 'i');
 const OAUTH_PATHS_REGEX = OAUTH_SAFE_HARBOR.PATHS_REGEX;
 const API_SIGNATURE_BYPASS_REGEX = RULES.REGEX.API_SIGNATURE_BYPASS;
+const EARLY_EXACT_PATH_BLOCK_REGEX = new Map(
+  Array.from(RULES.EARLY_EXACT_PATH_BLOCK_REGEX, ([host, patterns]) =>
+    [host, Array.from(patterns, p => new RegExp(p, 'i'))]));
 const LATE_EXACT_PATH_BLOCK_REGEX = new Map(
   Array.from(RULES.LATE_EXACT_PATH_BLOCK_REGEX, ([host, patterns]) =>
     [host, Array.from(patterns, p => new RegExp(p, 'i'))]));
@@ -1440,6 +1457,16 @@ function processRequest(request) {
     if (hostProfile.isRedirector) {
       stats.blocks++;
       return { response: { status: 403, body: 'Blocked Redirector' } };
+    }
+
+    // V47.10 nine exact host+path blocks run before query-inclusive gates
+    // (CRITICAL_PATH_MAP, PRIORITY_DROP, High Confidence, L1 scanners), so a
+    // conflicting query cannot turn the promised 403 into a 204. Lookup is
+    // exact-host Map.get and pathOnly; no extra normalization is applied.
+    const earlyHostPatterns = EARLY_EXACT_PATH_BLOCK_REGEX.get(hostname);
+    if (earlyHostPatterns && matchesAnyRegex(earlyHostPatterns, pathOnly)) {
+      stats.blocks++;
+      return { response: { status: 403, body: 'Blocked by Exact Host Path' } };
     }
 
     const blockedPaths = getCriticalBlockedPaths(hostname);
@@ -2997,6 +3024,53 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging subdomain reblocked", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 子網域同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging other endpoint id reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/556/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 其他 endpoint id 同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Home Banner Ads unchanged", "https://cmapi.tw.coupang.com/home-banner-ads/v1", RES_BLOCK_403, "V47.09 同主機其他 CRITICAL_PATH_MAP 規則不受影響"))
+    # --- V47.10 九組精確主機＋精確路徑封鎖（EARLY_EXACT_PATH_BLOCK_REGEX；精確主機查找不繼承子網域，早於 query 判斷閘門）---
+    _v4710_targets = [
+        ("ai.amap.com", "/v1/ai_rec/home_qs", "/v1/ai_rec/other"),
+        ("m5.amap.com", "/ws/faas/amap-navigation/main-page-aiqs", "/ws/faas/amap-navigation/main-page-other"),
+        ("m5.amap.com", "/ws/faas/amap-navigation/main-page-assets", "/ws/faas/amap-navigation/main-page-other"),
+        ("m5.amap.com", "/ws/faas/amap-navigation/task-platform/get-tasks", "/ws/faas/amap-navigation/task-platform/get-other"),
+        ("m5.amap.com", "/ws/valueadded/weather/v2", "/ws/valueadded/weather/v1"),
+        ("center.amap.com", "/ws/message/notice/list", "/ws/message/notice/other"),
+        ("lang.alicdn.com", "/versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json", "/versioninfo/mcms/amap_sharetrip_luban/other.json"),
+        ("cgi.connect.qq.com", "/v5/open/get_sdk_config", "/v5/open/get_other"),
+        ("xpis-xcdn.youku.com", "/xcdn/xpis/login", "/xcdn/xpis/logout"),
+    ]
+    _v4710_query_conflicts = [
+        ("otel_metrics_priority_drop", "next=/otel/v1/metrics"),
+        ("otel_traces_priority_drop", "next=/otel/v1/traces"),
+        ("banner_high_confidence", "next=/banner/"),
+        ("collect_critical_path", "next=/collect"),
+        ("telemetry_priority_drop", "next=/telemetry/"),
+        ("v1_metrics_priority_drop", "next=/v1/metrics"),
+        ("amap_critical_map_drop", "next=/ws/amc/"),
+    ]
+    for _host, _path, _other_path in _v4710_targets:
+        cases.append(TestCase(f"Privacy: V47.10 exact path block {_host}{_path}", f"https://{_host}{_path}", RES_BLOCK_403, "V47.10 精確主機＋精確路徑 403（Blocked by Exact Host Path）"))
+        cases.append(TestCase(f"Privacy: V47.10 exact path query block {_host}{_path}", f"https://{_host}{_path}?a=1&utm_source=test&fbclid=abc", RES_BLOCK_403, "V47.10 一般／追蹤 query 均回 403（Blocked by Exact Host Path），早於參數清理"))
+        cases.append(TestCase(f"Privacy: V47.10 exact path host case port block {_host}{_path}", f"https://{_host.upper()}:443{_path}?a=1", RES_BLOCK_403, "V47.10 主機大小寫與埠號正規化後仍封鎖"))
+        cases.append(TestCase(f"Privacy: V47.10 exact path encoded separators block {_host}{_path}", f"https://{_host}/{_path[1:].replace('/', '%2F')}", RES_BLOCK_403, "V47.10 runtime decodePath（最多兩次）將 %2F 還原為斜線後命中；僅描述本 runtime 判定，不代表上游 server 路徑解析已證實"))
+        cases.append(TestCase(f"Privacy: V47.10 exact path double-encoded separators block {_host}{_path}", f"https://{_host}/{_path[1:].replace('/', '%252F')}", RES_BLOCK_403, "V47.10 runtime decodePath 兩次解碼將 %252F 還原為斜線後命中；僅描述本 runtime 判定，不代表上游 server 解析已證實，且不擴大精確路徑規則"))
+        for _conflict_name, _conflict_query in _v4710_query_conflicts:
+            cases.append(TestCase(f"Privacy: V47.10 exact path query conflict {_conflict_name} {_host}{_path}", f"https://{_host}{_path}?{_conflict_query}", RES_BLOCK_403, f"V47.10 query 觸發 {_conflict_name} 時仍回 403（Blocked by Exact Host Path），早於 CRITICAL_PATH_MAP／PRIORITY_DROP／High Confidence／L1 掃描，不得先被改為 204 或其他判定"))
+        cases.append(TestCase(f"BugFix: V47.10 subdomain not inherited {_host}{_path}", f"https://sub.{_host}{_path}", RES_ALLOW, "V47.10 精確主機 Map.get 查找不繼承子網域，維持原樣放行"))
+        cases.append(TestCase(f"BugFix: V47.10 lookalike host not matched {_host}{_path}", f"https://x{_host}{_path}", RES_ALLOW, "V47.10 相似主機不命中精確主機查找"))
+        cases.append(TestCase(f"BugFix: V47.10 sibling suffix not matched {_host}{_path}", f"https://{_host}{_path}-extra", RES_ALLOW, "V47.10 錨定精確路徑，相鄰尾綴維持放行"))
+        cases.append(TestCase(f"BugFix: V47.10 trailing slash not matched {_host}{_path}", f"https://{_host}{_path}/", RES_ALLOW, "V47.10 錨定精確路徑，尾斜線維持放行"))
+        cases.append(TestCase(f"BugFix: V47.10 child path not matched {_host}{_path}", f"https://{_host}{_path}/child", RES_ALLOW, "V47.10 錨定精確路徑，子路徑維持放行"))
+        cases.append(TestCase(f"BugFix: V47.10 prefixed path not matched {_host}{_path}", f"https://{_host}/x{_path}", RES_ALLOW, "V47.10 錨定精確路徑，前綴路徑維持放行"))
+        cases.append(TestCase(f"BugFix: V47.10 other path same host unaffected {_host}{_path}", f"https://{_host}{_other_path}", RES_ALLOW, "V47.10 同主機其他功能路徑維持放行"))
+        cases.append(TestCase(f"BugFix: V47.10 other host same path unaffected {_host}{_path}", f"https://example.com{_path}", RES_ALLOW, "V47.10 精確主機查找不影響其他網域同路徑"))
+        cases.append(TestCase(f"BugFix: V47.10 query containing target path unaffected {_host}{_path}", f"https://example.com/other?next={_path}", RES_ALLOW, "V47.10 規則只比對 pathOnly，非目標路徑 query 挾帶目標路徑不封鎖"))
+    cases.append(TestCase("BugFix: V47.10 Alipay control untouched mgw", "https://mobilegw.alipay.com/mgw.htm", RES_ALLOW, "V47.10 支付寶主機不在封鎖範圍，維持放行"))
+    cases.append(TestCase("BugFix: V47.10 Alipay control untouched path shape", "https://mobilegw.alipay.com/v1/ai_rec/home_qs", RES_ALLOW, "V47.10 支付寶主機即使同路徑形狀也不命中精確主機查找"))
+    # 其他 LATE 規則優先次序與早閘門範圍控制組（V47.10 review fix）
+    cases.append(TestCase("BugFix: V47.10 other LATE rule snapchat keeps query priority", "https://tr.snapchat.com/p/?next=%2Fotel%2Fv1%2Fmetrics", RES_DROP_204, "其他 LATE 規則維持原優先次序：query PRIORITY_DROP 仍在 LATE 精確路徑前回 204"))
+    cases.append(TestCase("BugFix: V47.10 other LATE rule coupang keeps query priority", "https://cmapi.tw.coupang.com/arbitrary-ads/item?next=%2Fotel%2Fv1%2Fmetrics", RES_DROP_204, "其他 LATE 規則維持原優先次序：query PRIORITY_DROP 仍在 LATE 前回 204"))
+    cases.append(TestCase("BugFix: V47.10 other LATE rule AdBot script unchanged", "https://brain.adbot.tw/js/bootstrap.min.js", RES_BLOCK_403, "其他 LATE 規則（AdBot）維持 403"))
+    cases.append(TestCase("BugFix: V47.10 non-target path on target host keeps query priority", "https://m5.amap.com/ws/faas/amap-navigation/main-page-other?next=%2Fotel%2Fv1%2Fmetrics", RES_DROP_204, "早閘門僅匹配九個精確路徑；同主機非目標路徑仍照原順序由 PRIORITY_DROP 回 204"))
+    cases.append(TestCase("BugFix: V47.10 non-target host target path keeps query priority", "https://example.com/v1/ai_rec/home_qs?next=%2Fotel%2Fv1%2Fmetrics", RES_DROP_204, "早閘門僅匹配精確主機；非目標主機同路徑仍照原順序由 PRIORITY_DROP 回 204"))
+    cases.append(TestCase("BugFix: V47.10 non-target host banner query unchanged", "https://example.com/other?next=%2Fbanner%2F", RES_BLOCK_403, "非目標主機／路徑的 High Confidence query 行為不變"))
     cases.append(TestCase("Privacy: Favicon Proxy Exemption", "https://www.google.com/s2/favicons?domain=mcp.hubspot.com&sz=64", RES_ALLOW, "Bypass PATH_BLOCK 'hubspot' keyword via PATH_EXEMPTIONS"))
 
     cases.append(TestCase("Privacy: Shopee Event Telemetry", "https://patronus.idata.shopeemobile.com/event-receiver/api/v4/tw", RES_BLOCK_403, "Blocked by CRITICAL_PATH_MAP (V44.68 Baseline)"))
@@ -3767,7 +3841,7 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("Privacy: Amap Center Share LBS Info Drop", "https://center.amap.com/ws/share/mainpage/lbs/info?ent=2&csid=48D0E906-DC1B-44D9-8157-4BFA4B158C24", RES_DROP_204, "V45.71 高德地圖 center.amap.com 位置分享 LBS 遙測 DROP；in= 加密包 + csid=，share/mainpage 分享主頁遙測"))
     # --- V45.73 center.amap.com user/task/ + m5 faas get-tasks functional ---
     cases.append(TestCase("Privacy: Amap Center User Task Progress Drop", "https://center.amap.com/ws/user/task/update/progress?ent=2&in=a652B3Dk2jB73&csid=DDDF777E-983E-4434-97F3-BF74B2EDBBE4", RES_DROP_204, "V45.73 高德地圖 center.amap.com 用戶任務進度上報 DROP；in= 加密包 + csid=，update/progress 行為進度遙測"))
-    cases.append(TestCase("Functional: Amap m5 FaaS Get Tasks Pass", "https://m5.amap.com/ws/faas/amap-navigation/task-platform/get-tasks?ent=2&csid=40FDA3EF-194B-49E2-B72E-B066396EFAD5", RES_ALLOW, "V45.73 高德地圖 m5 task-platform get-tasks 任務列表拉取功能性請求；無 in= 加密包，GET 語意，允許通過"))
+    cases.append(TestCase("Privacy: Amap m5 FaaS Get Tasks Blocked (V47.10 policy)", "https://m5.amap.com/ws/faas/amap-navigation/task-platform/get-tasks?ent=2&csid=40FDA3EF-194B-49E2-B72E-B066396EFAD5", RES_BLOCK_403, "V47.10 依使用者授權封鎖精確主機＋精確路徑（403 Blocked by Exact Host Path），覆蓋 V45.73 原功能性放行判定"))
     # --- V45.72 m5 frogserver/ 前綴升級 ---
     cases.append(TestCase("Privacy: Amap m5 Frogserver RD Displist Drop", "https://m5.amap.com/ws/shield/frogserver/rd/displist?ent=2&csid=5A42B4DE-376B-4318-BCD1-F885E994DCD3", RES_DROP_204, "V45.72 高德地圖 m5 frogserver rd/displist remote dispatch list DROP；DROP:/ws/shield/frogserver/ 前綴升級覆蓋所有 frogserver 子路徑"))
     cases.append(TestCase("Privacy: Amap Updatable Future V77 Log Drop", "https://m5.amap.com/ws/shield/nest/updatable/v77/log?ent=2", RES_DROP_204, "DROP_RE 覆蓋未來 vN/log 版本升級路徑"))
@@ -5249,7 +5323,7 @@ observer.callback([{type: 'attributes', target: styled}]); assert.equal(styled.s
                                     patterns.append(entry[8:])
                                 elif entry.startswith('RE:'):
                                     patterns.append(entry[3:])
-                    if key == 'LATE_EXACT_PATH_BLOCK_REGEX':
+                    if key in ('EARLY_EXACT_PATH_BLOCK_REGEX', 'LATE_EXACT_PATH_BLOCK_REGEX'):
                         patterns.extend(pattern for entries in value.values() for pattern in entries)
             runner = ('for (const pattern of ' + json.dumps(patterns) + ') new RegExp(pattern, "i");\n' +
                       'console.log(JSON.stringify([{id:0, output:null}]));')
