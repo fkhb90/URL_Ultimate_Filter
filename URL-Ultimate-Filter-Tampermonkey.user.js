@@ -1,10 +1,10 @@
 // ==UserScript==
-// @name         URL Ultimate Filter V47.09
+// @name         URL Ultimate Filter V47.10
 // @namespace    http://tampermonkey.net/
-// @version      47.09
-// @date         2026-12-23
-// @description  SSOT 前端防護盾牌 V47.09 (2026-12-23) | 2228 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
-// @rules        2228 total (317 domains · 459 critical · 118 param)
+// @version      47.10
+// @date         2026-12-25
+// @description  SSOT 前端防護盾牌 V47.10 (2026-12-25) | 2237 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
+// @rules        2237 total (317 domains · 459 critical · 118 param)
 // @author       Jerry
 // @match        *://*/*
 // @run-at       document-start
@@ -15,15 +15,15 @@
     'use strict';
 /**
  * @file    URL-Ultimate-Filter-Tampermonkey.js
- * @version 47.09
- * @date    2026-12-23
- * @rules   2228 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
+ * @version 47.10
+ * @date    2026-12-25
+ * @rules   2237 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.09';
-const SCRIPT_BUILD = 'V47.09 (2026-12-23) | 2228 rules | 3837 tests';
+const SCRIPT_VERSION = '47.10';
+const SCRIPT_BUILD = 'V47.10 (2026-12-25) | 2237 rules | 4034 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -977,6 +977,26 @@ const RULES = {
   EXACT_DROP_PATHS: new Set([
     '/cdn-cgi/rum', '/cdn-cgi/rum/'
   ]),
+  EARLY_EXACT_PATH_BLOCK_REGEX: new Map([
+    ['ai.amap.com', new Set([
+        '^/v1/ai_rec/home_qs$'
+      ])],
+    ['m5.amap.com', new Set([
+        '^/ws/faas/amap-navigation/main-page-aiqs$', '^/ws/faas/amap-navigation/main-page-assets$', '^/ws/faas/amap-navigation/task-platform/get-tasks$', '^/ws/valueadded/weather/v2$'
+      ])],
+    ['center.amap.com', new Set([
+        '^/ws/message/notice/list$'
+      ])],
+    ['lang.alicdn.com', new Set([
+        '^/versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban[.]json$'
+      ])],
+    ['cgi.connect.qq.com', new Set([
+        '^/v5/open/get_sdk_config$'
+      ])],
+    ['xpis-xcdn.youku.com', new Set([
+        '^/xcdn/xpis/login$'
+      ])]
+  ]),
   LATE_EXACT_PATH_BLOCK_REGEX: new Map([
     ['cmapi.tw.coupang.com', new Set([
         '/.*-ads/'
@@ -1291,6 +1311,9 @@ const COMBINED_PATH_REGEX = [...RULES.REGEX.PATH_BLOCK, ...RULES.REGEX.HEURISTIC
 const COMBINED_PATH_SCANNER = new RegExp(COMBINED_PATH_REGEX.map(r => r.source).join('|'), 'i');
 const OAUTH_PATHS_REGEX = OAUTH_SAFE_HARBOR.PATHS_REGEX;
 const API_SIGNATURE_BYPASS_REGEX = RULES.REGEX.API_SIGNATURE_BYPASS;
+const EARLY_EXACT_PATH_BLOCK_REGEX = new Map(
+  Array.from(RULES.EARLY_EXACT_PATH_BLOCK_REGEX, ([host, patterns]) =>
+    [host, Array.from(patterns, p => new RegExp(p, 'i'))]));
 const LATE_EXACT_PATH_BLOCK_REGEX = new Map(
   Array.from(RULES.LATE_EXACT_PATH_BLOCK_REGEX, ([host, patterns]) =>
     [host, Array.from(patterns, p => new RegExp(p, 'i'))]));
@@ -1700,6 +1723,16 @@ function processRequest(request) {
     if (hostProfile.isRedirector) {
       stats.blocks++;
       return { response: { status: 403, body: 'Blocked Redirector' } };
+    }
+
+    // V47.10 nine exact host+path blocks run before query-inclusive gates
+    // (CRITICAL_PATH_MAP, PRIORITY_DROP, High Confidence, L1 scanners), so a
+    // conflicting query cannot turn the promised 403 into a 204. Lookup is
+    // exact-host Map.get and pathOnly; no extra normalization is applied.
+    const earlyHostPatterns = EARLY_EXACT_PATH_BLOCK_REGEX.get(hostname);
+    if (earlyHostPatterns && matchesAnyRegex(earlyHostPatterns, pathOnly)) {
+      stats.blocks++;
+      return { response: { status: 403, body: 'Blocked by Exact Host Path' } };
     }
 
     const blockedPaths = getCriticalBlockedPaths(hostname);

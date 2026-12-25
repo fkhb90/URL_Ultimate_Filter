@@ -1,5 +1,9 @@
 # URL Ultimate Filter - Changelog
 
+## V47.10 - 2026-12-25
+- [Privacy] 依使用者授權新增九組精確主機＋精確路徑 403 封鎖：`ai.amap.com /v1/ai_rec/home_qs`、`m5.amap.com /ws/faas/amap-navigation/main-page-aiqs`、`m5.amap.com /ws/faas/amap-navigation/main-page-assets`、`m5.amap.com /ws/faas/amap-navigation/task-platform/get-tasks`、`m5.amap.com /ws/valueadded/weather/v2`、`center.amap.com /ws/message/notice/list`、`lang.alicdn.com /versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json`、`cgi.connect.qq.com /v5/open/get_sdk_config`、`xpis-xcdn.youku.com /xcdn/xpis/login`；使用 `EARLY_EXACT_PATH_BLOCK_REGEX` 精確主機查找，不繼承子網域，在 query 判斷閘門（CRITICAL_PATH_MAP、PRIORITY_DROP、High Confidence、L1 掃描）之前以 pathOnly 比對，query 衝突仍回 403 Blocked by Exact Host Path；支付寶主機不在封鎖範圍。限制：反斜線 authority、重複斜線、dot-segment 為非標準表示且上游 server 解析未證實，不在承諾內，也不做全域正規化或擴大精確路徑匹配。
+- [Test] 每個端點補裸路徑、一般／追蹤 query、query 衝突（`/otel/v1/metrics`、`/otel/v1/traces`、`/banner/`、`/collect`、`/telemetry/`、`/v1/metrics`、`/ws/amc/`）、主機大小寫與埠號、子網域、相似主機、相鄰尾綴、尾斜線、子路徑、前綴路徑、同主機其他功能路徑、其他網域同路徑、query 挾帶目標路徑、單次與雙重編碼斜線（`%2F`、`%252F`）等正負控制組，並加支付寶與其他 LATE 規則順序控制組。
+
 ## V47.09 - 2026-12-23
 - [BugFix] 依使用者要求重新封鎖 Coupang cmapi 三個端點：`/modular/v1/endpoints/12900/ff/v1/featureFlag/batchTracking`（恢復 CRITICAL_PATH_MAP 子字串規則，403 Blocked by Map）、`/v3/abtest/tracking`（移除 EXACT_URL_EXEMPTIONS，恢復 L1 `/track` 403）、`/modular/v1/endpoints/555/target-promotion-nudging`（移除 EXACT host PATH_EXEMPTIONS，帶 `pushNotificationStatus` query 恢復 L1 `pushnotification` 403）。
 - [Test] 補三個端點與 query／子網域／其他 endpoint id／相鄰路徑／編碼斜線的 403 回歸；無 query 的 nudging 裸路徑維持 ALLOW 作為控制組。
