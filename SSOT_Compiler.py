@@ -3,17 +3,17 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.11 (2026-12-29)
+當前版本：V47.12 (2026-12-29)
 最新架構更新：
-- [BugFix] 依使用者要求逐字豁免 OpenCode 指定靜態資源 URL；用途尚未確認。
+- [BugFix] 酷澎主站 `www.tw.coupang.com` 混淆 JS 資產路徑的不透明片段 `lbxFBQ2ACAg` 偶然含 `fbq`，被全域 PATH_BLOCK 誤封；以錨定該主機精確路徑的 `PATH_EXEMPTIONS` 放行，query 變體維持可用但不擴大至其他路徑。
 - [Privacy] 依使用者授權新增九組精確主機＋精確路徑 403 封鎖（`EARLY_EXACT_PATH_BLOCK_REGEX` 精確主機查找，不繼承子網域；在 query 判斷閘門前以 pathOnly 比對，query 衝突不再讓九個目標先回 204）：`ai.amap.com /v1/ai_rec/home_qs`、`m5.amap.com` 四個路徑（`/ws/faas/amap-navigation/main-page-aiqs`、`/ws/faas/amap-navigation/main-page-assets`、`/ws/faas/amap-navigation/task-platform/get-tasks`、`/ws/valueadded/weather/v2`）、`center.amap.com /ws/message/notice/list`、`lang.alicdn.com /versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json`、`cgi.connect.qq.com /v5/open/get_sdk_config`、`xpis-xcdn.youku.com /xcdn/xpis/login`；支付寶主機不在封鎖範圍。反斜線 authority、重複斜線、dot-segment 為非標準表示且上游 server 解析未證實，不在承諾內，也不做全域正規化。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.12 (2026-12-29): BugFix — 酷澎主站指定混淆 JS 路徑的 `fbq` 子字串誤封；以精確路徑豁免放行，其他路徑與全域規則不變。
 - V47.11 (2026-12-29): BugFix — 逐字豁免 OpenCode 指定資源 URL，不涵蓋 query 或其他檔名。
 - V47.10 (2026-12-25): Privacy — 新增九組精確主機＋精確路徑 403 封鎖，所有 query 均 403、不繼承子網域，排除支付寶。
 - V47.09 (2026-12-23): BugFix — 重新封鎖 Coupang cmapi batchTracking、abtest/tracking 與 target-promotion-nudging 三個端點。
 - V47.08 (2026-12-23): BugFix — 酷澎個人頁 Next.js chunk `1-ctpzqzobisp.js` 因 `sp.js` 子字串誤封；放行 mycoupang-ssr chunks 目錄。
-- V47.07 (2026-12-23): BugFix — 以主機精確 PATH_EXEMPTIONS 放行 Coupang cmapi 555 target-promotion-nudging 端點，其他路徑與其他網域仍封鎖。
 
 
 
@@ -49,12 +49,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.11"
+VERSION = "47.12"
 RELEASE_DATE = "2026-12-29"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] 依使用者要求逐字豁免 `https://opencode.ai/console/assets/track-BVkSEMDE.js`；其他 URL 與全域 `/track` 規則維持原判定，腳本用途尚未確認。
-- [Test] 覆蓋原 URL、query、相鄰檔名、子網域與其他網域的控制組。
+- [BugFix] 酷澎主站 `www.tw.coupang.com` 指定混淆 JS 資產路徑（`/qJLUGqmC4VVat45MdA/cb1NS0E5Yu9r/c1pQdwE/T3g/lbxFBQ2ACAg`）因不透明片段 `lbxFBQ2ACAg` 偶然含 `fbq` 被 PATH_BLOCK 誤封；以 `PATH_EXEMPTIONS` 錨定精確路徑放行，`fbq` 全域規則與其他酷澎路徑維持不變。
+- [Test] 覆蓋原始 URL、去 query／各 query 變體、主機與路徑大小寫／port、追蹤參數清理，以及子路徑、前綴、相鄰 token、編碼字元與其他網域仍封鎖的控制組。
 """
 
 
@@ -779,6 +779,7 @@ RULES_DB = {
         "assets.coupangcdn.com": ["RE:^/front/mycoupang-ssr/_next/static/chunks/"],
         "coupangcdn.com": ["/image/ccm/banner/", "/image/cmg/oms/banner/"],
         "loyalty.tw.coupang.com": ["/m/loyalty/withdraw-request/popup/benefit"],
+        "www.tw.coupang.com": ["RE:^/qjlugqmc4vvat45mda/cb1ns0e5yu9r/c1pqdwe/t3g/lbxfbq2acag$"],
         "m.media-amazon.com": ["/images/g/01/amazonexports/events/"],
         "www.google.com": ["RE:^/url/?$", "RE:^/search/?$", "RE:^/s2/favicons(?:/|$)"],
         "lh3.googleusercontent.com": ["/a-/"],
@@ -3026,6 +3027,21 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging subdomain reblocked", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 子網域同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging other endpoint id reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/556/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 其他 endpoint id 同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Home Banner Ads unchanged", "https://cmapi.tw.coupang.com/home-banner-ads/v1", RES_BLOCK_403, "V47.09 同主機其他 CRITICAL_PATH_MAP 規則不受影響"))
+    # --- V47.12 Coupang opaque JS path fbq collision and anchored controls ---
+    _v4712_coupang_path = "/qJLUGqmC4VVat45MdA/cb1NS0E5Yu9r/c1pQdwE/T3g/lbxFBQ2ACAg"
+    _v4712_coupang_url = f"https://www.tw.coupang.com{_v4712_coupang_path}?v=619357f4-09f5-ed13-c9bd-bb6aa2503ddc&t=517211457"
+    cases.append(TestCase("BugFix: Coupang opaque JS fbq collision allow", _v4712_coupang_url, RES_ALLOW, "V47.12 路徑片段 lbxFBQ2ACAg 偶然含 fbq；主機精確路徑豁免放行，非 Facebook Pixel 端點"))
+    cases.append(TestCase("Boundary: Coupang opaque JS no query allow", f"https://www.tw.coupang.com{_v4712_coupang_path}", RES_ALLOW, "V47.12 豁免以路徑錨定，無 query 仍放行"))
+    cases.append(TestCase("Boundary: Coupang opaque JS v only allow", f"https://www.tw.coupang.com{_v4712_coupang_path}?v=619357f4-09f5-ed13-c9bd-bb6aa2503ddc", RES_ALLOW, "V47.12 僅 v 參數仍由同一路徑豁免放行"))
+    cases.append(TestCase("Boundary: Coupang opaque JS t only allow", f"https://www.tw.coupang.com{_v4712_coupang_path}?t=517211457", RES_ALLOW, "V47.12 僅 t 參數仍由同一路徑豁免放行"))
+    cases.append(TestCase("Boundary: Coupang opaque JS tracking clean", f"https://www.tw.coupang.com{_v4712_coupang_path}?utm_source=test&v=619357f4-09f5-ed13-c9bd-bb6aa2503ddc", RES_CLEAN_302, "V47.12 路徑豁免後仍執行追蹤參數清理", expected_url=f"https://www.tw.coupang.com{_v4712_coupang_path}?v=619357f4-09f5-ed13-c9bd-bb6aa2503ddc"))
+    cases.append(TestCase("Boundary: Coupang opaque JS case port allow", f"https://WWW.TW.COUPANG.COM:443{_v4712_coupang_path.upper()}?v=619357f4-09f5-ed13-c9bd-bb6aa2503ddc&t=517211457", RES_ALLOW, "V47.12 主機大小寫、埠號與路徑大小寫正規化後仍命中同一錨定豁免"))
+    cases.append(TestCase("Boundary: Coupang opaque JS child segment blocked", f"https://www.tw.coupang.com{_v4712_coupang_path}/extra", RES_BLOCK_403, "V47.12 錨定尾端，附加子路徑不豁免且仍含 fbq"))
+    cases.append(TestCase("Boundary: Coupang opaque JS prefixed path blocked", f"https://www.tw.coupang.com/x{_v4712_coupang_path}", RES_BLOCK_403, "V47.12 錨定開頭，前綴路徑不豁免且仍含 fbq"))
+    cases.append(TestCase("Boundary: Coupang opaque JS sibling token blocked", "https://www.tw.coupang.com/qJLUGqmC4VVat45MdA/cb1NS0E5Yu9r/c1pQdwE/T3g/lbxFBQ2ACAh", RES_BLOCK_403, "V47.12 相鄰不透明 token 不在精確豁免內，仍由 PATH_BLOCK fbq 封鎖"))
+    cases.append(TestCase("Boundary: Coupang opaque JS encoded char blocked", "https://www.tw.coupang.com/qJLUGqmC4VVat45MdA/cb1NS0E5Yu9r/c1pQdwE/T3g/lbx%46BQ2ACAg?v=619357f4-09f5-ed13-c9bd-bb6aa2503ddc", RES_BLOCK_403, "V47.12 編碼字元不符原始路徑錨定豁免；解碼後仍命中 fbq，維持封鎖"))
+    cases.append(TestCase("Boundary: Coupang opaque JS other host blocked", f"https://example.com{_v4712_coupang_path}", RES_BLOCK_403, "V47.12 豁免限 www.tw.coupang.com，其他網域相同路徑仍由 fbq 封鎖"))
+    cases.append(TestCase("Boundary: Coupang opaque JS sibling host blocked", f"https://sub.tw.coupang.com{_v4712_coupang_path}", RES_BLOCK_403, "V47.12 豁免不擴大至其他酷澎主機，仍由 fbq 封鎖"))
     # --- V47.11 OpenCode literal URL exemption and baseline controls ---
     cases.append(TestCase("BugFix: OpenCode exact asset allow", "https://opencode.ai/console/assets/track-BVkSEMDE.js", RES_ALLOW, "使用者指定完整 URL 逐字放行"))
     cases.append(TestCase("Boundary: OpenCode bare query blocked", "https://opencode.ai/console/assets/track-BVkSEMDE.js?", RES_BLOCK_403, "不同原始 URL 保留 L1 封鎖"))
