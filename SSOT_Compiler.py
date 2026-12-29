@@ -3,16 +3,17 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.10 (2026-12-25)
+當前版本：V47.11 (2026-12-29)
 最新架構更新：
+- [BugFix] 依使用者要求逐字豁免 OpenCode 指定靜態資源 URL；用途尚未確認。
 - [Privacy] 依使用者授權新增九組精確主機＋精確路徑 403 封鎖（`EARLY_EXACT_PATH_BLOCK_REGEX` 精確主機查找，不繼承子網域；在 query 判斷閘門前以 pathOnly 比對，query 衝突不再讓九個目標先回 204）：`ai.amap.com /v1/ai_rec/home_qs`、`m5.amap.com` 四個路徑（`/ws/faas/amap-navigation/main-page-aiqs`、`/ws/faas/amap-navigation/main-page-assets`、`/ws/faas/amap-navigation/task-platform/get-tasks`、`/ws/valueadded/weather/v2`）、`center.amap.com /ws/message/notice/list`、`lang.alicdn.com /versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json`、`cgi.connect.qq.com /v5/open/get_sdk_config`、`xpis-xcdn.youku.com /xcdn/xpis/login`；支付寶主機不在封鎖範圍。反斜線 authority、重複斜線、dot-segment 為非標準表示且上游 server 解析未證實，不在承諾內，也不做全域正規化。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.11 (2026-12-29): BugFix — 逐字豁免 OpenCode 指定資源 URL，不涵蓋 query 或其他檔名。
 - V47.10 (2026-12-25): Privacy — 新增九組精確主機＋精確路徑 403 封鎖，所有 query 均 403、不繼承子網域，排除支付寶。
 - V47.09 (2026-12-23): BugFix — 重新封鎖 Coupang cmapi batchTracking、abtest/tracking 與 target-promotion-nudging 三個端點。
 - V47.08 (2026-12-23): BugFix — 酷澎個人頁 Next.js chunk `1-ctpzqzobisp.js` 因 `sp.js` 子字串誤封；放行 mycoupang-ssr chunks 目錄。
 - V47.07 (2026-12-23): BugFix — 以主機精確 PATH_EXEMPTIONS 放行 Coupang cmapi 555 target-promotion-nudging 端點，其他路徑與其他網域仍封鎖。
-- V47.06 (2026-12-23): BugFix — 逐字放行 Coupang cmapi `/v3/abtest/tracking` URL，不涵蓋 query、子網域與相鄰路徑。
 
 
 
@@ -48,12 +49,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.10"
-RELEASE_DATE = "2026-12-25"
+VERSION = "47.11"
+RELEASE_DATE = "2026-12-29"
 
 CURRENT_RELEASE_NOTES = """
-- [Privacy] 依使用者授權新增九組精確主機＋精確路徑 403 封鎖：`ai.amap.com /v1/ai_rec/home_qs`、`m5.amap.com /ws/faas/amap-navigation/main-page-aiqs`、`m5.amap.com /ws/faas/amap-navigation/main-page-assets`、`m5.amap.com /ws/faas/amap-navigation/task-platform/get-tasks`、`m5.amap.com /ws/valueadded/weather/v2`、`center.amap.com /ws/message/notice/list`、`lang.alicdn.com /versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json`、`cgi.connect.qq.com /v5/open/get_sdk_config`、`xpis-xcdn.youku.com /xcdn/xpis/login`；使用 `EARLY_EXACT_PATH_BLOCK_REGEX` 精確主機查找，不繼承子網域，在 query 判斷閘門（CRITICAL_PATH_MAP、PRIORITY_DROP、High Confidence、L1 掃描）之前以 pathOnly 比對，query 衝突仍回 403 Blocked by Exact Host Path；支付寶主機不在封鎖範圍。限制：反斜線 authority、重複斜線、dot-segment 為非標準表示且上游 server 解析未證實，不在承諾內，也不做全域正規化或擴大精確路徑匹配。
-- [Test] 每個端點補裸路徑、一般／追蹤 query、query 衝突（`/otel/v1/metrics`、`/otel/v1/traces`、`/banner/`、`/collect`、`/telemetry/`、`/v1/metrics`、`/ws/amc/`）、主機大小寫與埠號、子網域、相似主機、相鄰尾綴、尾斜線、子路徑、前綴路徑、同主機其他功能路徑、其他網域同路徑、query 挾帶目標路徑、單次與雙重編碼斜線（`%2F`、`%252F`）等正負控制組，並加支付寶與其他 LATE 規則順序控制組。
+- [BugFix] 依使用者要求逐字豁免 `https://opencode.ai/console/assets/track-BVkSEMDE.js`；其他 URL 與全域 `/track` 規則維持原判定，腳本用途尚未確認。
+- [Test] 覆蓋原 URL、query、相鄰檔名、子網域與其他網域的控制組。
 """
 
 
@@ -64,6 +65,7 @@ CURRENT_RELEASE_NOTES = """
 RULES_DB = {
     # Mutable policy collections: keep these in the cache fingerprint and rule counts.
     'EXACT_URL_EXEMPTIONS': [
+        'https://opencode.ai/console/assets/track-BVkSEMDE.js',
         'https://redeem.openpoint.com.tw/SETOPAPI/api/service/banner/1.405/FrontendAPP/GetHomePageOptimize',
         'https://events.tk3c.com/events_net/maintain/index.html',
     ],
@@ -3024,6 +3026,14 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging subdomain reblocked", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 子網域同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging other endpoint id reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/556/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 其他 endpoint id 同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Home Banner Ads unchanged", "https://cmapi.tw.coupang.com/home-banner-ads/v1", RES_BLOCK_403, "V47.09 同主機其他 CRITICAL_PATH_MAP 規則不受影響"))
+    # --- V47.11 OpenCode literal URL exemption and baseline controls ---
+    cases.append(TestCase("BugFix: OpenCode exact asset allow", "https://opencode.ai/console/assets/track-BVkSEMDE.js", RES_ALLOW, "使用者指定完整 URL 逐字放行"))
+    cases.append(TestCase("Boundary: OpenCode bare query blocked", "https://opencode.ai/console/assets/track-BVkSEMDE.js?", RES_BLOCK_403, "不同原始 URL 保留 L1 封鎖"))
+    cases.append(TestCase("Boundary: OpenCode encoded query blocked", "https://opencode.ai/console/assets/track-BVkSEMDE.js?x=%2Ftrack", RES_BLOCK_403, "編碼 query 維持原判定"))
+    cases.append(TestCase("Boundary: OpenCode sibling asset blocked", "https://opencode.ai/console/assets/track-BVkSEMDF.js", RES_BLOCK_403, "相鄰檔名維持封鎖"))
+    cases.append(TestCase("Boundary: OpenCode child host blocked", "https://sub.opencode.ai/console/assets/track-BVkSEMDE.js", RES_BLOCK_403, "子網域維持封鎖"))
+    cases.append(TestCase("Boundary: Other host asset blocked", "https://example.com/console/assets/track-BVkSEMDE.js", RES_BLOCK_403, "其他網域維持封鎖"))
+
     # --- V47.10 九組精確主機＋精確路徑封鎖（EARLY_EXACT_PATH_BLOCK_REGEX；精確主機查找不繼承子網域，早於 query 判斷閘門）---
     _v4710_targets = [
         ("ai.amap.com", "/v1/ai_rec/home_qs", "/v1/ai_rec/other"),
