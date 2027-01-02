@@ -1,5 +1,10 @@
 # URL Ultimate Filter - Changelog
 
+## V47.13 - 2027-01-02
+- [BugFix] iHerb 訂單追蹤 `pal-central.app.iherb.com/api/<...>/orders/<...>/tracking` 與目錄事件 `catalog.app.iherb.com/api/events` 被 L1 `/track`、`/events` 誤封；以 `PATH_EXEMPTIONS` 精確主機＋精確路徑放行。
+- [BugFix] `mozilla.cloudflare-dns.com/dns-query` 被 PATH_BLOCK `dns-query` 誤封；以 `PATH_EXEMPTIONS` 精確主機＋精確路徑放行，其他主機與路徑維持封鎖。
+- [Test] 覆蓋兩組目標 URL、query 變體、追蹤參數清理、尾斜線、子路徑、編碼字元、子網域、相似主機與其他網域的控制組。
+
 ## V47.12 - 2026-12-29
 - [BugFix] 酷澎主站 `www.tw.coupang.com` 指定混淆 JS 資產路徑（`/qJLUGqmC4VVat45MdA/cb1NS0E5Yu9r/c1pQdwE/T3g/lbxFBQ2ACAg`）因不透明片段 `lbxFBQ2ACAg` 偶然含 `fbq` 被 PATH_BLOCK 誤封；以 `PATH_EXEMPTIONS` 錨定精確路徑放行，`fbq` 全域規則與其他酷澎路徑維持不變。
 - [Test] 覆蓋原始 URL、去 query／各 query 變體、主機與路徑大小寫／port、追蹤參數清理，以及子路徑、前綴、相鄰 token、編碼字元與其他網域仍封鎖的控制組。

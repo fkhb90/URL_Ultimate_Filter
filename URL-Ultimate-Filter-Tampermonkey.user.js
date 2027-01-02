@@ -1,10 +1,10 @@
 // ==UserScript==
-// @name         URL Ultimate Filter V47.12
+// @name         URL Ultimate Filter V47.13
 // @namespace    http://tampermonkey.net/
-// @version      47.12
-// @date         2026-12-29
-// @description  SSOT 前端防護盾牌 V47.12 (2026-12-29) | 2239 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
-// @rules        2239 total (317 domains · 459 critical · 118 param)
+// @version      47.13
+// @date         2027-01-02
+// @description  SSOT 前端防護盾牌 V47.13 (2027-01-02) | 2242 rules — 極簡盾牌 UI，獨立計數器，點擊外部自動收合。
+// @rules        2242 total (317 domains · 459 critical · 118 param)
 // @author       Jerry
 // @match        *://*/*
 // @run-at       document-start
@@ -15,15 +15,15 @@
     'use strict';
 /**
  * @file    URL-Ultimate-Filter-Tampermonkey.js
- * @version 47.12
- * @date    2026-12-29
- * @rules   2239 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
+ * @version 47.13
+ * @date    2027-01-02
+ * @rules   2242 total (317 domains, 459 critical paths, 401 path keywords, 118 param rules)
  * @build   SSOT Compiler — Dual-Target Compilation
  */
 
 const CONFIG = { DEBUG_MODE: false };
-const SCRIPT_VERSION = '47.12';
-const SCRIPT_BUILD = 'V47.12 (2026-12-29) | 2239 rules | 4052 tests';
+const SCRIPT_VERSION = '47.13';
+const SCRIPT_BUILD = 'V47.13 (2027-01-02) | 2242 rules | 4084 tests';
 const EMPTY_SET = new Set();
 
 const OAUTH_SAFE_HARBOR = {
@@ -1259,6 +1259,15 @@ const RULES = {
       ])],
     ['cursor.com', new Set([
         'RE:^/agents-static/_next/static/immutable/chunks/'
+      ])],
+    ['EXACT:pal-central.app.iherb.com', new Set([
+        'RE:^/api/[^/]+/orders/[^/]+/tracking$'
+      ])],
+    ['EXACT:catalog.app.iherb.com', new Set([
+        'RE:^/api/events$'
+      ])],
+    ['EXACT:mozilla.cloudflare-dns.com', new Set([
+        'RE:^/dns-query$'
       ])]
   ]),
     PRIORITY_PATH_EXEMPTIONS: new Map([
