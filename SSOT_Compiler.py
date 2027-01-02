@@ -3,17 +3,17 @@
 """
 URL Ultimate Filter - SSOT Compiler & Matrix Test Suite
 -------------------------
-當前版本：V47.12 (2026-12-29)
+當前版本：V47.13 (2027-01-02)
 最新架構更新：
-- [BugFix] 酷澎主站 `www.tw.coupang.com` 混淆 JS 資產路徑的不透明片段 `lbxFBQ2ACAg` 偶然含 `fbq`，被全域 PATH_BLOCK 誤封；以錨定該主機精確路徑的 `PATH_EXEMPTIONS` 放行，query 變體維持可用但不擴大至其他路徑。
+- [BugFix] iHerb 訂單追蹤與目錄事件端點（`pal-central.app.iherb.com/api/.../orders/.../tracking`、`catalog.app.iherb.com/api/events`）及 `mozilla.cloudflare-dns.com/dns-query` 被通用路徑規則誤封；以 `PATH_EXEMPTIONS` 精確主機＋精確路徑放行，其他主機與路徑維持原判定。
 - [Privacy] 依使用者授權新增九組精確主機＋精確路徑 403 封鎖（`EARLY_EXACT_PATH_BLOCK_REGEX` 精確主機查找，不繼承子網域；在 query 判斷閘門前以 pathOnly 比對，query 衝突不再讓九個目標先回 204）：`ai.amap.com /v1/ai_rec/home_qs`、`m5.amap.com` 四個路徑（`/ws/faas/amap-navigation/main-page-aiqs`、`/ws/faas/amap-navigation/main-page-assets`、`/ws/faas/amap-navigation/task-platform/get-tasks`、`/ws/valueadded/weather/v2`）、`center.amap.com /ws/message/notice/list`、`lang.alicdn.com /versioninfo/mcms/amap_sharetrip_luban/amap_sharetrip_luban.json`、`cgi.connect.qq.com /v5/open/get_sdk_config`、`xpis-xcdn.youku.com /xcdn/xpis/login`；支付寶主機不在封鎖範圍。反斜線 authority、重複斜線、dot-segment 為非標準表示且上游 server 解析未證實，不在承諾內，也不做全域正規化。
 
 近期更新摘要 (完整歷史軌跡請參閱 CHANGELOG.md)：
+- V47.13 (2027-01-02): BugFix — 精確 host＋path 豁免 iHerb 訂單追蹤／目錄事件與 mozilla.cloudflare-dns.com DoH，其他 host／path 維持原判定。
 - V47.12 (2026-12-29): BugFix — 酷澎主站指定混淆 JS 路徑的 `fbq` 子字串誤封；以精確路徑豁免放行，其他路徑與全域規則不變。
 - V47.11 (2026-12-29): BugFix — 逐字豁免 OpenCode 指定資源 URL，不涵蓋 query 或其他檔名。
 - V47.10 (2026-12-25): Privacy — 新增九組精確主機＋精確路徑 403 封鎖，所有 query 均 403、不繼承子網域，排除支付寶。
 - V47.09 (2026-12-23): BugFix — 重新封鎖 Coupang cmapi batchTracking、abtest/tracking 與 target-promotion-nudging 三個端點。
-- V47.08 (2026-12-23): BugFix — 酷澎個人頁 Next.js chunk `1-ctpzqzobisp.js` 因 `sp.js` 子字串誤封；放行 mycoupang-ssr chunks 目錄。
 
 
 
@@ -49,12 +49,13 @@ if sys.platform == "win32":
     except Exception:
         pass
 BASE_DIR = Path(__file__).resolve().parent
-VERSION = "47.12"
-RELEASE_DATE = "2026-12-29"
+VERSION = "47.13"
+RELEASE_DATE = "2027-01-02"
 
 CURRENT_RELEASE_NOTES = """
-- [BugFix] 酷澎主站 `www.tw.coupang.com` 指定混淆 JS 資產路徑（`/qJLUGqmC4VVat45MdA/cb1NS0E5Yu9r/c1pQdwE/T3g/lbxFBQ2ACAg`）因不透明片段 `lbxFBQ2ACAg` 偶然含 `fbq` 被 PATH_BLOCK 誤封；以 `PATH_EXEMPTIONS` 錨定精確路徑放行，`fbq` 全域規則與其他酷澎路徑維持不變。
-- [Test] 覆蓋原始 URL、去 query／各 query 變體、主機與路徑大小寫／port、追蹤參數清理，以及子路徑、前綴、相鄰 token、編碼字元與其他網域仍封鎖的控制組。
+- [BugFix] iHerb 訂單追蹤 `pal-central.app.iherb.com/api/<...>/orders/<...>/tracking` 與目錄事件 `catalog.app.iherb.com/api/events` 被 L1 `/track`、`/events` 誤封；以 `PATH_EXEMPTIONS` 精確主機＋精確路徑放行。
+- [BugFix] `mozilla.cloudflare-dns.com/dns-query` 被 PATH_BLOCK `dns-query` 誤封；以 `PATH_EXEMPTIONS` 精確主機＋精確路徑放行，其他主機與路徑維持封鎖。
+- [Test] 覆蓋兩組目標 URL、query 變體、追蹤參數清理、尾斜線、子路徑、編碼字元、子網域、相似主機與其他網域的控制組。
 """
 
 
@@ -800,7 +801,10 @@ RULES_DB = {
         "www.youtube.com": ["/redirect", "RE:^/s/_/ytmainappweb(?:/|$)"],
         "api.production.hushed.com": ["/v1/maelstrom/events"],
         "x.com": ["RE:^/i/api/graphql/", "/account/authenticate_web_view", "RE:^/i/api/1\\.1/strato/.*pushnotifications/clients/permissionsstate$", "RE:^/i/api/1\\.1/live_video_stream/status/[^/?]+$"],
-        "cursor.com": ["RE:^/agents-static/_next/static/immutable/chunks/"]
+        "cursor.com": ["RE:^/agents-static/_next/static/immutable/chunks/"],
+        "EXACT:pal-central.app.iherb.com": ["RE:^/api/[^/]+/orders/[^/]+/tracking$"],
+        "EXACT:catalog.app.iherb.com": ["RE:^/api/events$"],
+        "EXACT:mozilla.cloudflare-dns.com": ["RE:^/dns-query$"]
     }
 }
 
@@ -3027,6 +3031,42 @@ def generate_full_coverage_cases() -> List[TestCase]:
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging subdomain reblocked", "https://sub.cmapi.tw.coupang.com/modular/v1/endpoints/555/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 子網域同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Target Promotion Nudging other endpoint id reblocked", "https://cmapi.tw.coupang.com/modular/v1/endpoints/556/target-promotion-nudging?pushNotificationStatus=authorized", RES_BLOCK_403, "V47.09 其他 endpoint id 同樣由 pushnotification 關鍵字封鎖"))
     cases.append(TestCase("Privacy: Coupang Home Banner Ads unchanged", "https://cmapi.tw.coupang.com/home-banner-ads/v1", RES_BLOCK_403, "V47.09 同主機其他 CRITICAL_PATH_MAP 規則不受影響"))
+    # --- V47.13 iHerb order tracking/catalog events and Mozilla DoH exact-host path exemptions ---
+    _v4713_iherb_tracking = "/api/a/orders/a/tracking"
+    _v4713_iherb_events = "/api/events"
+    _v4713_doh_path = "/dns-query"
+    cases.append(TestCase("BugFix: V47.13 iHerb order tracking allow", f"https://pal-central.app.iherb.com{_v4713_iherb_tracking}", RES_ALLOW, "V47.13 訂單追蹤端點由 L1 /track 誤封；精確主機＋路徑豁免放行"))
+    cases.append(TestCase("BugFix: V47.13 iHerb order tracking query allow", f"https://pal-central.app.iherb.com{_v4713_iherb_tracking}?page=1", RES_ALLOW, "V47.13 一般 query 仍命中同一豁免並放行"))
+    cases.append(TestCase("BugFix: V47.13 iHerb order tracking tracking clean", f"https://pal-central.app.iherb.com{_v4713_iherb_tracking}?utm_source=test&page=1", RES_REWRITE, "V47.13 路徑豁免後仍執行追蹤參數清理；/api/ 路徑觸發靜默重寫", expected_url=f"https://pal-central.app.iherb.com{_v4713_iherb_tracking}?page=1"))
+    cases.append(TestCase("BugFix: V47.13 iHerb order tracking case port allow", f"https://PAL-CENTRAL.APP.IHERB.COM:443{_v4713_iherb_tracking}", RES_ALLOW, "V47.13 主機大小寫與埠號正規化後仍命中精確豁免"))
+    cases.append(TestCase("Boundary: V47.13 iHerb order tracking trailing slash blocked", f"https://pal-central.app.iherb.com{_v4713_iherb_tracking}/", RES_BLOCK_403, "V47.13 錨定尾端，尾斜線不豁免且仍命中 L1 /track"))
+    cases.append(TestCase("Boundary: V47.13 iHerb order tracking child blocked", f"https://pal-central.app.iherb.com{_v4713_iherb_tracking}/child", RES_BLOCK_403, "V47.13 錨定尾端，子路徑維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 iHerb order tracking encoded char blocked", "https://pal-central.app.iherb.com/api/a/orders/a/track%69ng", RES_BLOCK_403, "V47.13 原始路徑編碼不符錨定豁免，解碼後仍命中 L1 /track"))
+    cases.append(TestCase("Boundary: V47.13 iHerb order tracking other host blocked", "https://example.com/api/a/orders/a/tracking", RES_BLOCK_403, "V47.13 豁免限精確主機，其他網域同路徑維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 iHerb order tracking subdomain blocked", "https://sub.pal-central.app.iherb.com/api/a/orders/a/tracking", RES_BLOCK_403, "V47.13 精確主機查找不繼承子網域"))
+    cases.append(TestCase("Boundary: V47.13 iHerb order tracking lookalike blocked", "https://xpal-central.app.iherb.com/api/a/orders/a/tracking", RES_BLOCK_403, "V47.13 相似主機不命中精確豁免"))
+    cases.append(TestCase("Boundary: V47.13 iHerb other path unaffected", "https://pal-central.app.iherb.com/api/a/orders/a/status", RES_ALLOW, "V47.13 同主機其他路徑維持原樣放行"))
+    cases.append(TestCase("BugFix: V47.13 iHerb catalog events allow", f"https://catalog.app.iherb.com{_v4713_iherb_events}", RES_ALLOW, "V47.13 目錄事件端點由 L1 /events 誤封；精確主機＋路徑豁免放行"))
+    cases.append(TestCase("BugFix: V47.13 iHerb catalog events query allow", f"https://catalog.app.iherb.com{_v4713_iherb_events}?page=2", RES_ALLOW, "V47.13 一般 query 仍命中同一豁免並放行"))
+    cases.append(TestCase("BugFix: V47.13 iHerb catalog events tracking clean", f"https://catalog.app.iherb.com{_v4713_iherb_events}?utm_source=test&page=2", RES_REWRITE, "V47.13 路徑豁免後仍執行追蹤參數清理；/api/ 路徑觸發靜默重寫", expected_url=f"https://catalog.app.iherb.com{_v4713_iherb_events}?page=2"))
+    cases.append(TestCase("Boundary: V47.13 iHerb catalog events trailing slash blocked", f"https://catalog.app.iherb.com{_v4713_iherb_events}/", RES_BLOCK_403, "V47.13 錨定尾端，尾斜線維持 L1 /events 封鎖"))
+    cases.append(TestCase("Boundary: V47.13 iHerb catalog events child blocked", f"https://catalog.app.iherb.com{_v4713_iherb_events}/child", RES_BLOCK_403, "V47.13 錨定尾端，子路徑維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 iHerb catalog events other host blocked", "https://example.com/api/events", RES_BLOCK_403, "V47.13 豁免限精確主機，其他網域同路徑維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 iHerb catalog events subdomain blocked", "https://sub.catalog.app.iherb.com/api/events", RES_BLOCK_403, "V47.13 精確主機查找不繼承子網域"))
+    cases.append(TestCase("Boundary: V47.13 iHerb catalog events lookalike blocked", "https://xcatalog.app.iherb.com/api/events", RES_BLOCK_403, "V47.13 相似主機不命中精確豁免"))
+    cases.append(TestCase("Boundary: V47.13 iHerb catalog other path unaffected", "https://catalog.app.iherb.com/api/other", RES_ALLOW, "V47.13 同主機其他路徑維持原樣放行"))
+    cases.append(TestCase("BugFix: V47.13 iHerb turn-off tracking unchanged", "https://checkout8-api.iherb.biz/pal/api/a/customer/me/turn-off-tracking", RES_ALLOW, "V47.13 原有未受影響分支維持放行"))
+    cases.append(TestCase("BugFix: V47.13 Mozilla DoH allow", f"https://mozilla.cloudflare-dns.com{_v4713_doh_path}?name=apv3.stel.com", RES_ALLOW, "V47.13 DoH 路徑由 PATH_BLOCK dns-query 誤封；精確主機＋路徑豁免放行"))
+    cases.append(TestCase("BugFix: V47.13 Mozilla DoH query allow", f"https://mozilla.cloudflare-dns.com{_v4713_doh_path}?name=example.com&type=A", RES_ALLOW, "V47.13 一般 DoH query 仍命中同一豁免並放行"))
+    cases.append(TestCase("BugFix: V47.13 Mozilla DoH tracking clean", f"https://mozilla.cloudflare-dns.com{_v4713_doh_path}?name=example.com&utm_source=test", RES_CLEAN_302, "V47.13 路徑豁免後仍執行追蹤參數清理", expected_url=f"https://mozilla.cloudflare-dns.com{_v4713_doh_path}?name=example.com"))
+    cases.append(TestCase("BugFix: V47.13 Mozilla DoH case port allow", f"https://MOZILLA.CLOUDFLARE-DNS.COM:443{_v4713_doh_path}?name=example.com", RES_ALLOW, "V47.13 主機大小寫與埠號正規化後仍命中精確豁免"))
+    cases.append(TestCase("Boundary: V47.13 Mozilla DoH trailing slash blocked", f"https://mozilla.cloudflare-dns.com{_v4713_doh_path}/?name=example.com", RES_BLOCK_403, "V47.13 錨定尾端，尾斜線維持 PATH_BLOCK dns-query 封鎖"))
+    cases.append(TestCase("Boundary: V47.13 Mozilla DoH child blocked", f"https://mozilla.cloudflare-dns.com{_v4713_doh_path}/child", RES_BLOCK_403, "V47.13 錨定尾端，子路徑維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 Mozilla DoH suffix blocked", f"https://mozilla.cloudflare-dns.com{_v4713_doh_path}-extra", RES_BLOCK_403, "V47.13 錨定尾端，相鄰後綴維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 Mozilla DoH prefixed path blocked", f"https://mozilla.cloudflare-dns.com/foo{_v4713_doh_path}?name=example.com", RES_BLOCK_403, "V47.13 錨定開頭，前綴路徑維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 Mozilla DoH other host blocked", "https://example.com/dns-query?name=example.com", RES_BLOCK_403, "V47.13 豁免限精確主機，其他網域同路徑維持封鎖"))
+    cases.append(TestCase("Boundary: V47.13 Mozilla DoH subdomain blocked", "https://sub.mozilla.cloudflare-dns.com/dns-query?name=example.com", RES_BLOCK_403, "V47.13 精確主機查找不繼承子網域"))
+    cases.append(TestCase("Boundary: V47.13 Mozilla DoH lookalike blocked", "https://xmozilla.cloudflare-dns.com/dns-query?name=example.com", RES_BLOCK_403, "V47.13 相似主機不命中精確豁免"))
     # --- V47.12 Coupang opaque JS path fbq collision and anchored controls ---
     _v4712_coupang_path = "/qJLUGqmC4VVat45MdA/cb1NS0E5Yu9r/c1pQdwE/T3g/lbxFBQ2ACAg"
     _v4712_coupang_url = f"https://www.tw.coupang.com{_v4712_coupang_path}?v=619357f4-09f5-ed13-c9bd-bb6aa2503ddc&t=517211457"
